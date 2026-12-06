@@ -60,9 +60,10 @@
         body.auth-locked #appShell { visibility: hidden; }
 
         @media (max-width: 640px) {
-            #headerActions > button { width: 2.5rem; height: 2.5rem; padding: 0 !important; justify-content: center; }
-            #headerActions > button span { display: none; }
-            #headerActions > button i { margin: 0; }
+            #headerActions > #themeToggle { width: 2.5rem; height: 2.5rem; padding: 0 !important; justify-content: center; }
+            #headerActions > #themeToggle span { display: none; }
+            #headerActions > #themeToggle i { margin: 0; }
+            #headerActions .header-mobile-menu > button { width: 100%; justify-content: flex-start; white-space: normal; }
         }
         #mainContent tbody tr.selectable-row { cursor: pointer; }
         #mainContent tbody tr.row-selected { outline: 2px solid #6366f1; outline-offset: -2px; }
@@ -159,12 +160,14 @@
                 padding-right: max(0.75rem, env(safe-area-inset-right));
                 gap: 0.6rem;
             }
-            #appShell header > div:first-child { flex: 1 1 100%; }
+            #appShell header > div:first-child { flex: 1 1 auto; min-width: 0; }
             #headerActions {
-                display: grid;
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-                width: 100%;
-                gap: 0.5rem;
+                display: flex;
+                width: auto;
+                margin-left: auto;
+                flex: 0 0 auto;
+                flex-wrap: nowrap;
+                gap: 0.4rem;
             }
             #headerActions > button {
                 display: inline-flex;
@@ -180,11 +183,77 @@
                 text-align: center;
                 font-size: 0.7rem;
             }
+            #headerActions > #themeToggle span {
+                display: none !important;
+            }
+            #headerActions > #themeToggle {
+                width: 42px;
+                min-width: 42px;
+                height: 42px;
+                padding: 0 !important;
+            }
+            #headerActions > #themeToggle i { margin: 0 !important; }
             #headerActions > button span {
                 display: inline !important;
                 overflow-wrap: anywhere;
             }
-            #headerActions > button i { margin: 0 !important; flex: 0 0 auto; }
+            #headerActions > #themeToggle i { margin: 0 !important; flex: 0 0 auto; }
+            #headerActions .header-desktop-actions { display: none !important; }
+            #headerActions .header-mobile-menu {
+                display: block;
+                position: relative;
+            }
+            #headerActions .header-mobile-menu > summary {
+                display: inline-flex;
+                min-height: 42px;
+                align-items: center;
+                justify-content: center;
+                gap: .45rem;
+                padding: .55rem .8rem;
+                border: 1px solid rgba(255,255,255,.2);
+                border-radius: .75rem;
+                background: #334155;
+                color: #fff;
+                font-size: .75rem;
+                font-weight: 700;
+                list-style: none;
+                cursor: pointer;
+            }
+            #headerActions .header-mobile-menu > summary::-webkit-details-marker { display: none; }
+            #headerActions .header-mobile-menu > .header-mobile-items {
+                display: none;
+                position: absolute;
+                z-index: 60;
+                top: calc(100% + .5rem);
+                right: 0;
+                width: min(19rem, calc(100vw - 1.5rem));
+                padding: .65rem;
+                border: 1px solid #475569;
+                border-radius: .9rem;
+                background: #172235;
+                box-shadow: 0 16px 36px rgba(2,6,23,.35);
+                gap: .5rem;
+            }
+            #headerActions .header-mobile-menu[open] > .header-mobile-items { display: grid; }
+            #headerActions .header-mobile-items > div {
+                display: flex;
+                width: 100%;
+                background: rgba(255,255,255,.06) !important;
+                border: 0 !important;
+            }
+            #headerActions .header-mobile-items > button {
+                display: flex;
+                width: 100%;
+                min-height: 44px;
+                align-items: center;
+                justify-content: flex-start;
+                gap: .65rem;
+                padding: .65rem .75rem !important;
+                border-radius: .65rem;
+                text-align: left;
+                white-space: nowrap;
+                font-size: .8rem;
+            }
             #mainContent {
                 padding: 0.75rem;
                 padding-bottom: max(1rem, env(safe-area-inset-bottom));
@@ -250,12 +319,17 @@
         }
 
         @media (max-width: 420px) {
-            #headerActions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-            #headerActions > button { font-size: 0.66rem; padding-left: 0.35rem !important; padding-right: 0.35rem !important; }
+            #headerActions .header-mobile-menu > summary { font-size: 0.7rem; padding-left: 0.65rem; padding-right: 0.65rem; }
             #mainContent { padding-left: 0.625rem; padding-right: 0.625rem; }
             #mainContent .grid[class*="grid-cols-2"] { grid-template-columns: minmax(0, 1fr); }
             #modalBackdrop { padding: 0.5rem; }
             #modalDialog { border-radius: 0.875rem; }
+        }
+
+        /* Bilgisayarda eski üst bar sırası doğrudan görünür; menü yalnızca mobilde açılır. */
+        @media (min-width: 768px) {
+            #headerActions .header-desktop-actions { display: contents; }
+            #headerActions .header-mobile-menu { display: none; }
         }
 
         @media (min-width: 768px) and (max-width: 1023px) {
@@ -865,6 +939,8 @@
                 padding: 7px 9px !important;
                 font-size: 11px !important;
             }
+            #headerActions .header-desktop-actions { display: contents !important; }
+            #headerActions .header-mobile-menu { display: none !important; }
 
             /* Cari dahil, modüllerin ana işlem + Excel aktarım grupları */
             #mainContent .cari-action-toolbar,
@@ -1568,9 +1644,11 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
         body.viewer-mode #modalDialog [onclick]:not([data-viewer-allowed="true"]) { display: none !important; }
         body.viewer-mode #headerActions button[onclick^="selectAndBindExcelFile"],
         body.viewer-mode #headerActions #btnSaveExcel,
+        body.viewer-mode #headerActions .header-mobile-menu button[onclick^="saveToBoundExcelFile"],
         body.viewer-mode #sidebar button[onclick^="selectAndBindExcelFile"],
         body.viewer-mode #sidebar [data-nav="ayarlar"],
         body.viewer-mode #excelLockBanner button[onclick^="saveToBoundExcelFile"] { display: none !important; }
+        body.viewer-mode #headerActions .header-mobile-viewer-badge { display: block !important; }
     </style>
 <script>
 (function () {
@@ -1701,6 +1779,7 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
                         <i id="themeToggleIcon" class="fa-solid fa-moon" aria-hidden="true"></i>
                         <span id="themeToggleLabel">Gece Modu</span>
                     </button>
+                    <div class="header-desktop-actions">
                     <!-- Bağlı Dosya & Durum Rozeti -->
                     <div class="hidden xl:flex items-center gap-2.5 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
                         <span id="headerStatusDot" class="w-2.5 h-2.5 rounded-full bg-slate-400 shrink-0"></span>
@@ -1733,6 +1812,17 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
                         <i class="fa-solid fa-right-from-bracket"></i>
                         <span>Çıkış Yap</span>
                     </button>
+                    </div>
+                    <details class="header-mobile-menu">
+                        <summary><i class="fa-solid fa-ellipsis"></i><span>Diğer</span></summary>
+                        <div class="header-mobile-items">
+                            <button onclick="selectAndBindExcelFile()" class="rounded-lg bg-slate-900 text-white"><i class="fa-solid fa-folder-open text-emerald-400"></i> Excel Dosyası Seç & Bağla</button>
+                            <button onclick="saveToBoundExcelFile(false)" class="rounded-lg bg-emerald-600 text-white"><i class="fa-solid fa-floppy-disk"></i> Dosyaya Kaydet</button>
+                            <button onclick="reloadFromBoundExcelFile()" class="rounded-lg bg-indigo-50 text-indigo-700"><i class="fa-solid fa-rotate-right"></i> Yeniden Oku</button>
+                            <span class="header-mobile-viewer-badge hidden rounded-lg bg-amber-100 px-3 py-2 text-xs font-bold text-amber-900">İzleyici · Salt okunur</span>
+                            <button onclick="logoutProgram()" class="rounded-lg bg-rose-50 text-rose-700"><i class="fa-solid fa-right-from-bracket"></i> Çıkış Yap</button>
+                        </div>
+                    </details>
                 </div>
             </header>
 

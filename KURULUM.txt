@@ -3,7 +3,7 @@ ProFinans uygulama kurulumu
 
 1. Bu klasörü bilgisayarınızda istediğiniz bir yere çıkarın.
 2. Start-ProFinans.cmd dosyasına çift tıklayın. Açılan PowerShell penceresi yerel uygulama sunucusudur; uygulamayı kullanırken açık bırakın.
-3. ProFinans tarayıcıda açıldığında, giriş yaptıktan sonra üst menüdeki “Uygulama Olarak Yükle” düğmesine basın. Düğme çıkmazsa Chrome veya Edge menüsündeki “Uygulamayı yükle” seçeneğini kullanın.
+3. ProFinans tarayıcıda açıldığında Chrome veya Edge menüsündeki “Uygulamayı yükle” seçeneğini kullanın.
 4. Kurulumdan sonra ProFinans Başlat menüsünde ve masaüstü uygulamaları arasında görünür.
 
 Önemli: Yükleme, uygulamanın localhost adresinden açılmasını gerektirir; HTML dosyasına çift tıklayarak açmak kurulum için yeterli değildir. Paket, Windows'ta bulunan PowerShell'i kullanır ve Python gerektirmez.
@@ -11,3 +11,9 @@ ProFinans uygulama kurulumu
 Mevcut veriler: Tarayıcı, dosya:// adresindeki ve localhost adresindeki depolamayı ayrı tutar. Önceden bağlı bir Excel veri dosyanız varsa ilk girişten sonra aynı Excel dosyasını “Excel Dosyası Seç & Bağla” ile tekrar bağlayın. Verileriniz yalnızca eski tarayıcı önbelleğindeyse, eski programdan Ayarlar > Yedeği İndir ile yedek alın; yeni uygulamada Ayarlar > Yedekten Geri Yükle ile içe aktarın. Giriş bilgileri yedek dosyasına eklenmez.
 
 Sunucu penceresini kapatmak yerel sunucuyu durdurur. İlk yükleme ve uygulamanın ilk açılışı için internet bağlantısı gerekir; sonrasında açılış kabuğu ve daha önce kullanılan web kaynakları tarayıcı önbelleğinden kullanılabilir.
+
+GitHub Pages ile yayımlama
+--------------------------
+1. Paketin içindeki DOSYALARIN kendisini (index.html, manifest.webmanifest, sw.js, simgeler ve ProFinans-Son.html) GitHub deposunun köküne yükleyin; klasörün kendisini iç içe yüklemeyin.
+2. Settings > Pages bölümünde main dalını ve /(root) klasörünü yayın kaynağı olarak seçin.
+3. GitHub Pages adresini açın. Uygulama ana sayfası index.html üzerinden yüklenir; Chrome/Edge menüsünden uygulama olarak kurulabilir.

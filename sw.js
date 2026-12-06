@@ -1,11 +1,12 @@
 const CACHE_NAME = 'profinans-shell-v1';
 const APP_SHELL = [
+  './index.html',
   './ProFinans-Son.html',
   './manifest.webmanifest',
   './icon-192.png',
   './icon-512.png'
 ];
-const APP_URL = new URL('./ProFinans-Son.html', self.registration.scope).href;
+const APP_URL = new URL('./index.html', self.registration.scope).href;
 const CDN_HOSTS = new Set([
   'cdn.tailwindcss.com',
   'fonts.googleapis.com',

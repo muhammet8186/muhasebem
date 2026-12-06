@@ -1,10 +1,10 @@
 {
-  "id": "./ProFinans-Son.html",
+  "id": "./index.html",
   "name": "ProFinans Ön Muhasebe",
   "short_name": "ProFinans",
   "description": "Kasa, banka, cari hesaplar ve gelir-gider yönetimi",
   "lang": "tr-TR",
-  "start_url": "./ProFinans-Son.html",
+  "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "display_override": ["standalone", "minimal-ui"],
