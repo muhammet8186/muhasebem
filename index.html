@@ -2484,7 +2484,7 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
         // 3. SHEETJS (.XLSX) 6 SEKMELİ WORKBOOK OLUŞTURMA & OKUMA MOTORU
         // =====================================================================
         function createCariWorkbookSheet(accountType) {
-            const headers = ['Yıl', 'Kategori', 'Hesap Adı', 'Adı Soyadı', 'İletişim Tel.', 'Referans', 'Grup', 'Tahakkuk', 'Ödenen', 'Kalan', 'Durum', 'Cari_ID'];
+            const headers = ['Yıl', 'Kategori', 'Hesap Adı', 'Adı Soyadı', 'İletişim Tel.', 'Referans', 'Grup', 'Tahakkuk', 'Ödenen', 'Kalan', 'Durum', 'Cari_Turu', 'Yetkili', 'Cari_ID'];
             const rows = appState.cariler.filter(c => accountType === 'SATICI'
                 ? c.type === 'SATICI' || (c.type === 'HER_IKISI' && Number(c.balance) < 0)
                 : c.type === 'ALICI' || (c.type === 'HER_IKISI' && Number(c.balance) >= 0)).map(c => {
@@ -2501,11 +2501,13 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
                     Ödenen: summary.paid,
                     Kalan: summary.remaining,
                     Durum: c.isActive === false ? 'Pasif' : 'Aktif',
+                    Cari_Turu: c.type || accountType,
+                    Yetkili: c.contactPerson || c.kiminAdina || '',
                     Cari_ID: c.id
                 };
             });
             const ws = XLSX.utils.json_to_sheet(rows, { header: headers });
-            ws['!cols'] = [{ wch: 10 }, { wch: 22 }, { wch: 30 }, { wch: 24 }, { wch: 20 }, { wch: 28 }, { wch: 20 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 12 }, { wch: 2, hidden: true }];
+            ws['!cols'] = [{ wch: 10 }, { wch: 22 }, { wch: 30 }, { wch: 24 }, { wch: 20 }, { wch: 28 }, { wch: 20 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 12 }, { wch: 2, hidden: true }, { wch: 2, hidden: true }, { wch: 2, hidden: true }];
             return ws;
         }
 
@@ -2544,6 +2546,7 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
 
             // 1. Genel_Ozet_Kurlar
             const ozetRows = [
+                { Alan: 'Program_Basligi', Deger: appState.meta.programTitle || 'ProFinans', Aciklama: 'Uygulama başlığı' },
                 { Alan: 'Firma_Unvani', Deger: appState.meta.companyName || '', Aciklama: 'Şirket ticari unvanı' },
                 { Alan: 'Vergi_Dairesi', Deger: appState.meta.taxOffice || '', Aciklama: 'Bağlı vergi dairesi' },
                 { Alan: 'Vergi_No', Deger: appState.meta.taxNumber || '', Aciklama: 'VKN / TCKN' },
@@ -2639,9 +2642,10 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
 
             // 5. Personel_Maas
             const personelAccrualFields = [...appState.categories.personnel];
-            const personelHeaders = ['Ad Soyad', 'Pozisyon', 'Toplam', ...personelAccrualFields, 'Tahakkuk', 'Ödenen / Avans', 'Kalan', 'Durum', 'IBAN', 'ID', 'Ad_Soyad', 'Net_Maas', 'Tahakkuk_Bakiye', 'Odenen_Avans'];
+            const personelHeaders = ['Ad Soyad', 'Pozisyon', 'Departman', 'Toplam', ...personelAccrualFields, 'Tahakkuk', 'Ödenen / Avans', 'Kalan', 'Durum', 'IBAN', 'ID', 'Ad_Soyad', 'Net_Maas', 'Tahakkuk_Bakiye', 'Odenen_Avans'];
             const personelRows = appState.personeller.map(p => ({
                 'Ad Soyad': p.fullName,
+                Departman: p.department || '',
                 Toplam: getPersonelNetSalaryTotal(p),
                 Tahakkuk: Number(p.accruedBalance) || 0,
                 'Ödenen / Avans': Number(p.paidOrAdvance) || 0,
@@ -2822,6 +2826,7 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
             if (wsOzet) {
                 const rows = XLSX.utils.sheet_to_json(wsOzet);
                 rows.forEach(r => {
+                    if (r.Alan === 'Program_Basligi' && r.Deger) nextState.meta.programTitle = String(r.Deger);
                     if (r.Alan === 'Firma_Unvani' && r.Deger) nextState.meta.companyName = String(r.Deger);
                     if (r.Alan === 'Vergi_Dairesi' && r.Deger) nextState.meta.taxOffice = String(r.Deger);
                     if (r.Alan === 'Vergi_No' && r.Deger) nextState.meta.taxNumber = String(r.Deger);
@@ -2881,16 +2886,17 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
                     .filter(r => r['Hesap Adı'] || r.Hesap_Adi)
                     .map(r => {
                         const remaining = Number(r.Kalan ?? r.Kalan_TL) || 0;
+                        const declaredType = String(r.Cari_Turu || '').toLocaleUpperCase('tr-TR');
                         return {
                             id: r.Cari_ID ? String(r.Cari_ID) : generateId('cari'),
                             title: String(r['Hesap Adı'] || r.Hesap_Adi),
-                            type,
+                            type: ['ALICI', 'SATICI', 'HER_IKISI'].includes(declaredType) ? declaredType : type,
                             year: Number(r['Yıl'] || r.Yil) || new Date().getFullYear(),
                             category: r.Kategori ? String(r.Kategori) : '',
                             reference: r.Referans ? String(r.Referans) : '',
                             kiminAdina: r['Adı Soyadı'] || r['Kimin Adına'] || r.Ad_Soyadi || r.Kimin_Adina ? String(r['Adı Soyadı'] || r['Kimin Adına'] || r.Ad_Soyadi || r.Kimin_Adina) : '',
                             group: r.Grup ? String(r.Grup) : '',
-                            contactPerson: r['Adı Soyadı'] || r['Kimin Adına'] || r.Ad_Soyadi || r.Kimin_Adina ? String(r['Adı Soyadı'] || r['Kimin Adına'] || r.Ad_Soyadi || r.Kimin_Adina) : '',
+                            contactPerson: r.Yetkili || r['Adı Soyadı'] || r['Kimin Adına'] || r.Ad_Soyadi || r.Kimin_Adina ? String(r.Yetkili || r['Adı Soyadı'] || r['Kimin Adına'] || r.Ad_Soyadi || r.Kimin_Adina) : '',
                             phone: r['İletişim Tel.'] || r.Iletisim_Tel ? String(r['İletişim Tel.'] || r.Iletisim_Tel) : '',
                             balance: type === 'SATICI' ? -remaining : remaining,
                             isActive: String(r.Durum || r.Durum_Kayit || '').toLocaleLowerCase('tr-TR') !== 'pasif',
