@@ -1966,8 +1966,8 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
         let personelListStatus = 'AKTIF';
         let personelMovementFilter = { query: '', month: 'ALL', type: 'ALL' };
         let accountMovementFilters = {
-            kasa: { query: '', month: 'ALL', type: 'ALL' },
-            banka: { query: '', month: 'ALL', type: 'ALL' }
+            kasa: { query: '', month: 'ALL', type: 'ALL', startDate: '', endDate: '' },
+            banka: { query: '', month: 'ALL', type: 'ALL', startDate: '', endDate: '' }
         };
         let movementListSettings = {
             kasa: { page: 1, pageSize: 50 },
@@ -3669,13 +3669,13 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
 
         function clearAccountMovementFilters(key) {
             if (!accountMovementFilters[key]) return;
-            accountMovementFilters[key] = { query: '', month: 'ALL', type: 'ALL' };
+            accountMovementFilters[key] = { query: '', month: 'ALL', type: 'ALL', startDate: '', endDate: '' };
             movementListSettings[key].page = 1;
             renderCurrentModule();
         }
 
         function getFilteredAccountMovements(rows, key) {
-            const filter = accountMovementFilters[key] || { query: '', month: 'ALL', type: 'ALL' };
+            const filter = accountMovementFilters[key] || { query: '', month: 'ALL', type: 'ALL', startDate: '', endDate: '' };
             const query = String(filter.query || '').trim().toLocaleLowerCase('tr-TR');
             return rows.filter(tx => {
                 const account = key === 'kasa'
@@ -3687,7 +3687,10 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
                     tx.amount, tx.currency, tx.channelType, tx.channelId, tx.channelIdTo,
                     tx.cariId, accountName
                 ].join(' ').toLocaleLowerCase('tr-TR');
+                const date = dashboardDateKey(tx.date);
                 return (!query || searchable.includes(query)) &&
+                    (!filter.startDate || (date && date >= filter.startDate)) &&
+                    (!filter.endDate || (date && date <= filter.endDate)) &&
                     (filter.month === 'ALL' || String(tx.date || '').slice(0, 7) === filter.month) &&
                     (filter.type === 'ALL' || tx.type === filter.type);
             });
@@ -3704,6 +3707,8 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
                     oninput="updateAccountMovementSearch('${key}',this.value,this)"
                     placeholder="Açıklama, kategori, belge no veya tutar ara..."
                     class="w-64 max-w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-700 outline-none focus:ring-2 focus:ring-indigo-500">
+                <label class="flex items-center gap-1.5 text-xs font-semibold text-slate-600">Başlangıç<input type="date" value="${escapeHtml(filter.startDate || '')}" onchange="accountMovementFilters.${key}.startDate=this.value;movementListSettings.${key}.page=1;renderCurrentModule()" class="rounded-lg border border-slate-300 bg-white px-2 py-2 text-xs text-slate-700"></label>
+                <label class="flex items-center gap-1.5 text-xs font-semibold text-slate-600">Bitiş<input type="date" value="${escapeHtml(filter.endDate || '')}" onchange="accountMovementFilters.${key}.endDate=this.value;movementListSettings.${key}.page=1;renderCurrentModule()" class="rounded-lg border border-slate-300 bg-white px-2 py-2 text-xs text-slate-700"></label>
                 <select onchange="accountMovementFilters.${key}.month=this.value;movementListSettings.${key}.page=1;renderCurrentModule()"
                     class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-700">
                     <option value="ALL">Tüm tarihler</option>
@@ -7512,15 +7517,26 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
             return { accruals: accrualRows, payments: payments.sort(sort) };
         }
 
+        function getReportStockMovement(tx) {
+            if (tx && tx.stockAction && tx.stockCurrency && Number(tx.stockQuantity) > 0) {
+                return { action: tx.stockAction, currency: tx.stockCurrency, quantity: Number(tx.stockQuantity) || 0 };
+            }
+            // Kasa modülünün alış/satış hareketleri eski alan adlarını kullanır.
+            if (tx && tx.module === 'KASA' && ['ALIS', 'SATIS'].includes(tx.type) && ['USD', 'EUR', 'ALTIN'].includes(tx.currency)) {
+                return { action: tx.type, currency: tx.currency, quantity: Number(tx.amount) || 0 };
+            }
+            return null;
+        }
+
         function getReportStockRows(transactions) {
             const accounts = [
                 ...appState.kasalar.filter(account => ['USD', 'EUR', 'ALTIN'].includes(account.currency)).map(account => ({ type: 'KASA', id: account.id, name: account.name, currency: account.currency, balance: Number(account.balance) || 0, cost: Number(account.stockCostTRY) || 0 })),
                 ...appState.bankalar.filter(account => ['USD', 'EUR', 'ALTIN'].includes(account.currency)).map(account => ({ type: 'BANKA', id: account.id, name: account.bankName, currency: account.currency, balance: Number(account.balance) || 0, cost: Number(account.stockCostTRY) || 0 }))
             ];
             return accounts.map(account => {
-                const stockMoves = transactions.filter(tx => tx.stockAction && tx.stockCurrency === account.currency && tx.channelType === account.type && tx.channelId === account.id);
-                const inQty = stockMoves.filter(tx => tx.stockAction === 'ALIS').reduce((sum, tx) => sum + (Number(tx.stockQuantity) || 0), 0);
-                const outQty = stockMoves.filter(tx => tx.stockAction === 'SATIS').reduce((sum, tx) => sum + (Number(tx.stockQuantity) || 0), 0);
+                const stockMoves = transactions.map(tx => ({ tx, stock: getReportStockMovement(tx) })).filter(item => item.stock && item.stock.currency === account.currency && item.tx.channelType === account.type && item.tx.channelId === account.id);
+                const inQty = stockMoves.filter(item => item.stock.action === 'ALIS').reduce((sum, item) => sum + item.stock.quantity, 0);
+                const outQty = stockMoves.filter(item => item.stock.action === 'SATIS').reduce((sum, item) => sum + item.stock.quantity, 0);
                 return { ...account, inQty, outQty, movementCount: stockMoves.length };
             }).sort((a, b) => a.type.localeCompare(b.type) || a.name.localeCompare(b.name, 'tr'));
         }
@@ -7584,7 +7600,8 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
             if (!cari) return;
             const summary = getCariListSummary(cari);
             const movements = appState.hareketler.filter(tx => tx.cariId === cariId);
-            openReportSummaryDetails(cari.title || 'Cari hesap', 'Alacak / borç raporu', [['Yıl', summary.year], ['Tür', cari.type === 'SATICI' ? 'Borç' : 'Alacak'], ['Kategori', summary.category], ['Referans', summary.reference], ['Tahakkuk', formatMoney(summary.accrued)], ['Ödenen', formatMoney(summary.paid)], ['Güncel kalan', formatMoney(summary.remaining)], ['Grup', cari.group || '—'], ['İletişim', cari.phone || cari.kiminAdina || '—']], movements);
+            const isSupplier = cari.type === 'SATICI' || (cari.type === 'HER_IKISI' && Number(cari.balance) < 0);
+            openReportSummaryDetails(cari.title || 'Cari hesap', 'Alacak / borç raporu', [['Yıl', summary.year], ['Tür', isSupplier ? 'Borç' : 'Alacak'], ['Kategori', summary.category], ['Referans', summary.reference], ['Tahakkuk', formatMoney(summary.accrued)], ['Ödenen', formatMoney(summary.paid)], ['Güncel kalan', formatMoney(summary.remaining)], ['Grup', cari.group || '—'], ['İletişim', cari.phone || cari.kiminAdina || '—']], movements);
         }
 
         function openReportPersonnelDetails(month, personelId, mode = 'month') {
@@ -7610,20 +7627,20 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
         function openReportCategoryPeriodDetails(period, value, type, category) {
             const label = period === 'year' ? value : `${value.slice(0, 4)}-${value.slice(5, 7)}`;
             const periodName = period === 'year' ? 'Yıl' : 'Ay';
-            const transactions = appState.hareketler.filter(tx => ['GELIR', 'GIDER'].includes(tx.type) && tx.type === type && (tx.category || 'Kategorisiz') === category && String(dashboardDateKey(tx.date) || '').startsWith(label));
+            const transactions = getFilteredReportRecords().filter(tx => tx.type === type && (tx.category || 'Kategorisiz') === category && String(dashboardDateKey(tx.date) || '').startsWith(label));
             const amount = transactions.reduce((sum, tx) => sum + getReportAmountTRY(tx), 0);
             openReportSummaryDetails(`${periodName} ${value} · ${category}`, `${type === 'GELIR' ? 'Gelir' : 'Gider'} kategori detayı`, [[periodName, value], ['Tür', type === 'GELIR' ? 'Gelir' : 'Gider'], ['Kategori', category], ['Kayıt sayısı', transactions.length], ['Toplam', formatMoney(amount)]], transactions);
         }
 
         function openReportMonthDetails(month) {
-            const transactions = appState.hareketler.filter(tx => ['GELIR', 'GIDER'].includes(tx.type) && String(dashboardDateKey(tx.date) || '').slice(0, 7) === month);
+            const transactions = getFilteredReportRecords().filter(tx => String(dashboardDateKey(tx.date) || '').slice(0, 7) === month);
             const income = transactions.filter(tx => tx.type === 'GELIR').reduce((sum, tx) => sum + getReportAmountTRY(tx), 0);
             const expense = transactions.filter(tx => tx.type === 'GIDER').reduce((sum, tx) => sum + getReportAmountTRY(tx), 0);
             openReportSummaryDetails(`Aylık özet · ${month}`, 'Gelir-gider özeti', [['Ay', month], ['Gelir', formatMoney(income)], ['Gider', formatMoney(expense)], ['Net', formatMoney(income - expense)], ['Kayıt sayısı', transactions.length]], transactions);
         }
 
         function openReportYearDetails(year) {
-            const transactions = appState.hareketler.filter(tx => ['GELIR', 'GIDER'].includes(tx.type) && String(dashboardDateKey(tx.date) || '').slice(0, 4) === year);
+            const transactions = getFilteredReportRecords().filter(tx => String(dashboardDateKey(tx.date) || '').slice(0, 4) === year);
             const income = transactions.filter(tx => tx.type === 'GELIR').reduce((sum, tx) => sum + getReportAmountTRY(tx), 0);
             const expense = transactions.filter(tx => tx.type === 'GIDER').reduce((sum, tx) => sum + getReportAmountTRY(tx), 0);
             openReportSummaryDetails(`Yıllık özet · ${year}`, 'Gelir-gider özeti', [['Yıl', year], ['Gelir', formatMoney(income)], ['Gider', formatMoney(expense)], ['Net', formatMoney(income - expense)], ['Kayıt sayısı', transactions.length]], transactions);
@@ -7641,7 +7658,12 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
             const account = type === 'KASA' ? appState.kasalar.find(item => item.id === id) : appState.bankalar.find(item => item.id === id);
             if (!account) return;
             const row = getReportStockRows(getReportDateRangeTransactions()).find(item => item.type === type && item.id === id);
-            const transactions = getReportDateRangeTransactions().filter(tx => tx.stockAction && tx.stockCurrency === account.currency && tx.channelType === type && tx.channelId === id);
+            const transactions = getReportDateRangeTransactions().map(tx => {
+                const stock = getReportStockMovement(tx);
+                return stock && stock.currency === account.currency && tx.channelType === type && tx.channelId === id
+                    ? { ...tx, stockAction: stock.action, stockCurrency: stock.currency, stockQuantity: stock.quantity, stockUnitPriceTRY: Number(tx.stockUnitPriceTRY || tx.unitPriceTRY) || 0, stockCostTRY: Number(tx.stockCostTRY || tx.totalTRY) || 0, stockCostRemovedTRY: Number(tx.stockCostRemovedTRY || tx.costRemovedTRY) || 0 }
+                    : null;
+            }).filter(Boolean);
             openReportSummaryDetails(`${type === 'KASA' ? 'Kasa' : 'Banka'} · ${type === 'KASA' ? account.name : account.bankName}`, 'Döviz / altın stok detayı', [['Birim', account.currency || 'TRY'], ['Dönem girişi', formatMoney(row?.inQty || 0, account.currency || 'TRY')], ['Dönem çıkışı', formatMoney(row?.outQty || 0, account.currency || 'TRY')], ['Güncel stok', formatMoney(row?.balance || 0, account.currency || 'TRY')], ['Stok maliyeti', formatMoney(row?.cost || 0, 'TRY')]], transactions);
         }
 
