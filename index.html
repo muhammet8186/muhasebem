@@ -1680,12 +1680,11 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
             #mainContent table.cari-data-table colgroup col:nth-child(4)  { width: 10% !important; }
             #mainContent table.cari-data-table colgroup col:nth-child(5)  { width: 8% !important; }
             #mainContent table.cari-data-table colgroup col:nth-child(6)  { width: 8% !important; }
-            #mainContent table.cari-data-table colgroup col:nth-child(7)  { width: 7% !important; }
-            #mainContent table.cari-data-table colgroup col:nth-child(8)  { width: 7% !important; }
+            #mainContent table.cari-data-table colgroup col:nth-child(7)  { width: 9% !important; }
+            #mainContent table.cari-data-table colgroup col:nth-child(8)  { width: 9% !important; }
             #mainContent table.cari-data-table colgroup col:nth-child(9)  { width: 8% !important; }
             #mainContent table.cari-data-table colgroup col:nth-child(10) { width: 8% !important; }
-            #mainContent table.cari-data-table colgroup col:nth-child(11) { width: 8% !important; }
-            #mainContent table.cari-data-table colgroup col:nth-child(12) { width: 16% !important; }
+            #mainContent table.cari-data-table colgroup col:nth-child(11) { width: 20% !important; }
             #mainContent table.cari-data-table tbody td:nth-child(9),
             #mainContent table.cari-data-table tbody td:nth-child(10),
             #mainContent table.cari-data-table tbody td:nth-child(11) {
@@ -1694,6 +1693,104 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
                 overflow-wrap: normal !important;
                 text-align: right !important;
             }
+        }
+        /* Grup hücresi Referans gibi kendi sütununda alt satıra geçsin. */
+        #mainContent table.cari-data-table tbody td:nth-child(7) {
+            white-space: normal !important;
+            overflow-wrap: anywhere !important;
+            word-break: normal !important;
+            max-width: 0 !important;
+        }
+        #mainContent table.cari-data-table tbody td:nth-child(8),
+        #mainContent table.cari-data-table tbody td:nth-child(9),
+        #mainContent table.cari-data-table tbody td:nth-child(10) {
+            white-space: nowrap !important;
+            overflow-wrap: normal !important;
+            word-break: normal !important;
+        }
+        /* Cari tablo sütunları: toplam %100, tutar sütunları daha sıkı. */
+        @media screen and (min-width: 768px) {
+            #mainContent table.cari-data-table colgroup col:nth-child(1)  { width: 6% !important; }
+            #mainContent table.cari-data-table colgroup col:nth-child(2)  { width: 7% !important; }
+            #mainContent table.cari-data-table colgroup col:nth-child(3)  { width: 11% !important; }
+            #mainContent table.cari-data-table colgroup col:nth-child(4)  { width: 11% !important; }
+            #mainContent table.cari-data-table colgroup col:nth-child(5)  { width: 8% !important; }
+            #mainContent table.cari-data-table colgroup col:nth-child(6)  { width: 9% !important; }
+            #mainContent table.cari-data-table colgroup col:nth-child(7)  { width: 9% !important; }
+            #mainContent table.cari-data-table colgroup col:nth-child(8)  { width: 8% !important; }
+            #mainContent table.cari-data-table colgroup col:nth-child(9)  { width: 7% !important; }
+            #mainContent table.cari-data-table colgroup col:nth-child(10) { width: 7% !important; }
+            #mainContent table.cari-data-table colgroup col:nth-child(11) { width: 17% !important; }
+
+            #mainContent table.cari-data-table thead th:nth-child(9),
+            #mainContent table.cari-data-table tbody td:nth-child(9),
+            #mainContent table.cari-data-table thead th:nth-child(10),
+            #mainContent table.cari-data-table tbody td:nth-child(10) {
+                padding-left: 3px !important;
+                padding-right: 3px !important;
+            }
+            #mainContent table.cari-data-table tbody td:nth-child(7) {
+                text-align: left !important;
+                padding-left: 8px !important;
+                padding-right: 4px !important;
+            }
+        }
+        #mainContent table.cari-data-table tbody td:nth-child(7) {
+            text-align: left !important;
+        }
+        /* Cari tablosu: çalışma anında eklenen Sıra sütunu dahil 12 sütun. */
+        #mainContent table.cari-data-table {
+            table-layout: fixed !important;
+            min-width: 1200px !important;
+        }
+        #mainContent table.cari-data-table colgroup col:nth-child(1)  { width: 4% !important; }
+        #mainContent table.cari-data-table colgroup col:nth-child(2)  { width: 5% !important; }
+        #mainContent table.cari-data-table colgroup col:nth-child(3)  { width: 9% !important; }
+        #mainContent table.cari-data-table colgroup col:nth-child(4)  { width: 10% !important; }
+        #mainContent table.cari-data-table colgroup col:nth-child(5)  { width: 9% !important; }
+        #mainContent table.cari-data-table colgroup col:nth-child(6)  { width: 8% !important; }
+        #mainContent table.cari-data-table colgroup col:nth-child(7)  { width: 9% !important; }
+        #mainContent table.cari-data-table colgroup col:nth-child(8)  { width: 9% !important; }
+        #mainContent table.cari-data-table colgroup col:nth-child(9)  { width: 9% !important; }
+        #mainContent table.cari-data-table colgroup col:nth-child(10) { width: 6.5% !important; }
+        #mainContent table.cari-data-table colgroup col:nth-child(11) { width: 6.5% !important; }
+        #mainContent table.cari-data-table colgroup col:nth-child(12) { width: 15% !important; }
+
+        /* Grup artık 8. sütun: sola hizala ve uzun metni kendi hücresinde sar. */
+        #mainContent table.cari-data-table thead th:nth-child(8),
+        #mainContent table.cari-data-table tbody td:nth-child(8) {
+            text-align: left !important;
+            padding-left: 8px !important;
+            padding-right: 4px !important;
+            white-space: normal !important;
+            overflow-wrap: anywhere !important;
+            word-break: normal !important;
+            vertical-align: top !important;
+        }
+
+        /* Tahakkuk, Ödenen ve Kalan: bitişik ve tek satırda. */
+        #mainContent table.cari-data-table thead th:nth-child(9),
+        #mainContent table.cari-data-table tbody td:nth-child(9),
+        #mainContent table.cari-data-table thead th:nth-child(10),
+        #mainContent table.cari-data-table tbody td:nth-child(10),
+        #mainContent table.cari-data-table thead th:nth-child(11),
+        #mainContent table.cari-data-table tbody td:nth-child(11) {
+            white-space: nowrap !important;
+            word-break: normal !important;
+            overflow-wrap: normal !important;
+            padding-left: 3px !important;
+            padding-right: 3px !important;
+            text-align: right !important;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* İşlem düğmeleri için yeterli ama kontrollü alan. */
+        #mainContent table.cari-data-table thead th:nth-child(12),
+        #mainContent table.cari-data-table tbody td:nth-child(12) {
+            width: 15% !important;
+            min-width: 150px !important;
+            white-space: nowrap !important;
+            text-align: center !important;
         }
         html[data-profinans-theme="dark"] .gg-new-record-box {
             background-color: #172235 !important;
@@ -5339,7 +5436,7 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
                     <div class="overflow-x-auto">
                         <table data-row-start="${cariVisibleStart || 1}" class="cari-data-table w-full table-fixed text-left border-collapse text-[10px]">
                             <colgroup>
-                                <col style="width:4%"><col style="width:6%"><col style="width:8%"><col style="width:13%"><col style="width:13%"><col style="width:10%"><col style="width:10%"><col style="width:9%"><col style="width:8%"><col style="width:8%"><col style="width:8%"><col style="width:7%">
+                                <col style="width:4%"><col style="width:5%"><col style="width:9%"><col style="width:10%"><col style="width:9%"><col style="width:8%"><col style="width:9%"><col style="width:9%"><col style="width:9%"><col style="width:6.5%"><col style="width:6.5%"><col style="width:15%">
                             </colgroup>
                             <thead>
                                 <tr class="bg-slate-50 text-slate-500 text-[9px] uppercase tracking-wide border-b border-slate-200">
@@ -5370,7 +5467,7 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
                                             <td class="py-2 px-1.5 align-top break-words">${escapeHtml(c.kiminAdina || c.contactPerson || '—')}</td>
                                             <td class="py-2 px-1.5 align-top break-words">${escapeHtml(c.phone || '—')}</td>
                                             <td class="py-2 px-1.5 align-top break-words text-slate-600">${escapeHtml(summary.reference)}</td>
-                                            <td class="py-2 px-1.5 align-top break-words">${escapeHtml(c.group || '—')}</td>
+                                            <td class="py-2 px-1.5 align-top break-words text-slate-600" style="white-space:normal !important; overflow-wrap:anywhere !important; word-break:normal !important; max-width:0;">${escapeHtml(c.group || '—')}</td>
                                             <td class="py-2 px-1.5 align-top text-right break-words font-semibold">${formatMoney(summary.accrued)}</td>
                                             <td class="py-2 px-1.5 align-top text-right break-words font-semibold text-emerald-700">${formatMoney(summary.paid)}</td>
                                             <td class="py-2 px-1.5 align-top text-right break-words font-extrabold ${c.balance > 0 ? 'text-emerald-600' : c.balance < 0 ? 'text-rose-600' : 'text-slate-600'}">${formatMoney(summary.remaining)}</td>
