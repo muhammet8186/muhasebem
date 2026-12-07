@@ -1,4 +1,4 @@
-const CACHE_NAME = 'profinans-shell-v12';
+const CACHE_NAME = 'profinans-shell-v16';
 const APP_SHELL = [
   './index.html',
   './ProFinans-Son.html',
