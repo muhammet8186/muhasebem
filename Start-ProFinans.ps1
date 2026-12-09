@@ -12,6 +12,10 @@ function Get-ContentType([string]$path) {
         '.png' { 'image/png'; break }
         '.css' { 'text/css; charset=utf-8'; break }
         '.svg' { 'image/svg+xml'; break }
+        '.woff2' { 'font/woff2'; break }
+        '.woff' { 'font/woff'; break }
+        '.ttf' { 'font/ttf'; break }
+        '.otf' { 'font/otf'; break }
         default { 'application/octet-stream' }
     }
 }

@@ -1,20 +1,32 @@
-const CACHE_NAME = 'profinans-shell-v16';
+const CACHE_NAME = 'profinans-shell-v26';
 const APP_SHELL = [
   './index.html',
   './ProFinans-Son.html',
   './manifest.webmanifest',
   './icon-192.png',
-  './icon-512.png'
+  './icon-512.png',
+  './vendor/tailwindcss.js',
+  './vendor/inter.css',
+  './vendor/inter/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa0ZL7SUc.woff2',
+  './vendor/inter/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1pL7SUc.woff2',
+  './vendor/inter/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7.woff2',
+  './vendor/inter/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa25L7SUc.woff2',
+  './vendor/inter/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa2JL7SUc.woff2',
+  './vendor/inter/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa2pL7SUc.woff2',
+  './vendor/inter/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa2ZL7SUc.woff2',
+  './vendor/chart.umd.min.js',
+  './vendor/xlsx.full.min.js',
+  './vendor/fontawesome/all.min.css',
+  './vendor/fontawesome/webfonts/fa-brands-400.ttf',
+  './vendor/fontawesome/webfonts/fa-brands-400.woff2',
+  './vendor/fontawesome/webfonts/fa-regular-400.ttf',
+  './vendor/fontawesome/webfonts/fa-regular-400.woff2',
+  './vendor/fontawesome/webfonts/fa-solid-900.ttf',
+  './vendor/fontawesome/webfonts/fa-solid-900.woff2',
+  './vendor/fontawesome/webfonts/fa-v4compatibility.ttf',
+  './vendor/fontawesome/webfonts/fa-v4compatibility.woff2'
 ];
 const APP_URL = new URL('./index.html', self.registration.scope).href;
-const CDN_HOSTS = new Set([
-  'cdn.tailwindcss.com',
-  'fonts.googleapis.com',
-  'fonts.gstatic.com',
-  'cdnjs.cloudflare.com',
-  'cdn.jsdelivr.net',
-  'cdn.sheetjs.com'
-]);
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
@@ -51,21 +63,5 @@ self.addEventListener('fetch', event => {
       }
     })());
     return;
-  }
-
-  if (CDN_HOSTS.has(url.hostname)) {
-    event.respondWith((async () => {
-      const cache = await caches.open(CACHE_NAME);
-      const cached = await cache.match(request);
-      try {
-        const response = await fetch(request);
-        if (response.ok || response.type === 'opaque') {
-          try { await cache.put(request, response.clone()); } catch (error) {}
-        }
-        return response;
-      } catch (error) {
-        return cached || Response.error();
-      }
-    })());
   }
 });
