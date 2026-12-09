@@ -1865,6 +1865,11 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
                     <span>Banka</span>
                 </button>
 
+<button onclick="navigateTo('cekSenet')" data-nav="cekSenet" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium text-slate-300 hover:bg-slate-800/80 hover:text-white transition-all">
+                    <i class="fa-solid fa-money-check-dollar w-5 text-center text-amber-400"></i>
+                    <span>Çek / Senet</span>
+                </button>
+
 <button onclick="navigateTo('gelirGider')" data-nav="gelirGider" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium text-slate-300 hover:bg-slate-800/80 hover:text-white transition-all">
                     <i class="fa-solid fa-file-invoice-dollar w-5 text-center text-rose-400"></i>
                     <span>Gelir & Gider</span>
@@ -1900,6 +1905,10 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
                     <i class="fa-solid fa-chart-pie w-5 text-center text-cyan-400"></i>
                     <span>Raporlar</span>
                 </button>
+
+<button onclick="navigateTo('gorevler')" data-nav="gorevler" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium text-slate-300 hover:bg-slate-800/80 hover:text-white transition-all"><i class="fa-solid fa-list-check w-5 text-center text-emerald-400"></i><span>Görevler</span></button>
+
+<button onclick="navigateTo('notlar')" data-nav="notlar" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium text-slate-300 hover:bg-slate-800/80 hover:text-white transition-all"><i class="fa-solid fa-note-sticky w-5 text-center text-amber-300"></i><span>Notlar</span></button>
 
 <button onclick="navigateTo('ayarlar')" data-nav="ayarlar" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium text-slate-300 hover:bg-slate-800/80 hover:text-white transition-all"><i class="fa-solid fa-gear w-5 text-center"></i><span>Ayarlar</span></button>
 </nav>
@@ -2049,7 +2058,10 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
             'Araclar',
             'Arac_Bakim_Sigorta',
             'Gayrimenkuller',
-            'Demirbaslar'
+            'Demirbaslar',
+            'Cek_Senet',
+            'Gorevler',
+            'Notlar'
         ];
 
         const DEFAULT_CATEGORIES = { income: [], expense: [], personnel: [] };
@@ -2070,6 +2082,11 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
             kasa: { query: '', type: 'ALL', startDate: '', endDate: '' },
             banka: { query: '', type: 'ALL', startDate: '', endDate: '' }
         };
+        let accountMovementExportRows = { kasa: [], banka: [] };
+        let cekSenetFilter = { query: '', instrumentType: 'ALL', direction: 'ALL', status: 'ALL', startDate: '', endDate: '' };
+        let taskListFilter = 'ALL';
+        let taskListQuery = '';
+        let notesListQuery = '';
         let movementListSettings = {
             kasa: { page: 1, pageSize: 50 },
             banka: { page: 1, pageSize: 50 },
@@ -2172,7 +2189,10 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
             araclar: [],
             aracKayitlari: [],
             gayrimenkuller: [],
-            demirbaslar: []
+            demirbaslar: [],
+            cekSenetler: [],
+            gorevler: [],
+            notlar: []
         };
 
         let appState = cloneData(initialSampleData);
@@ -2270,7 +2290,10 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
                         meta: { ...cloneData(initialSampleData.meta), ...(parsed.meta || {}) },
                         rates: { ...cloneData(initialSampleData.rates), ...(parsed.rates || {}) },
                         categories: normalizeCategories(parsed.categories, parsed.hareketler),
-                        inactiveCategories: { income: [], expense: [], personnel: [], ...(parsed.inactiveCategories || {}) }
+                        inactiveCategories: { income: [], expense: [], personnel: [], ...(parsed.inactiveCategories || {}) },
+                        cekSenetler: Array.isArray(parsed.cekSenetler) ? parsed.cekSenetler : [],
+                        gorevler: Array.isArray(parsed.gorevler) ? parsed.gorevler : [],
+                        notlar: Array.isArray(parsed.notlar) ? parsed.notlar : []
                     };
                     if (deduplicateMirroredIncomeExpenseTransactions(appState)) cacheLocally();
                     return true;
@@ -2342,6 +2365,24 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
         function getActiveCategories(type) {
             const inactive = new Set(appState.inactiveCategories && appState.inactiveCategories[type] || []);
             return (appState.categories[type] || []).filter(name => !inactive.has(name));
+        }
+
+        function getLeafCategoryFilterOptions(categories) {
+            const unique = Array.from(new Set((categories || []).map(name => String(name || '').trim()).filter(Boolean)));
+            const parents = new Set();
+            unique.forEach(path => {
+                const parts = path.split(' / ');
+                for (let depth = 1; depth < parts.length; depth++) parents.add(parts.slice(0, depth).join(' / '));
+            });
+            return unique.filter(path => !parents.has(path));
+        }
+
+        function renderCariCategoryBadge(category) {
+            const label = String(category || '').trim() || 'Kategorisiz';
+            let hash = 0;
+            for (let i = 0; i < label.length; i++) hash = ((hash * 31) + label.charCodeAt(i)) | 0;
+            const colors = ['bg-indigo-50 text-indigo-700 ring-indigo-200', 'bg-emerald-50 text-emerald-700 ring-emerald-200', 'bg-amber-50 text-amber-800 ring-amber-200', 'bg-sky-50 text-sky-700 ring-sky-200', 'bg-rose-50 text-rose-700 ring-rose-200', 'bg-violet-50 text-violet-700 ring-violet-200'];
+            return `<span class="inline-flex max-w-full flex-wrap items-center rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1 ring-inset ${colors[Math.abs(hash) % colors.length]}" title="${escapeHtml(label)}">${escapeHtml(label.replace(/\s\/\s/g, ' › '))}</span>`;
         }
 
         function categoryOptionMarkup(categories, selected = '') {
@@ -2563,7 +2604,7 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
                     const file = await handle.getFile();
                     if (file.size) {
                         const parsed = parseWorkbookIntoState(await file.arrayBuffer());
-                        const hasAnyRecords = parsed.kasalar.length || parsed.bankalar.length || parsed.cariler.length || parsed.personeller.length || parsed.hareketler.length;
+                        const hasAnyRecords = parsed.kasalar.length || parsed.bankalar.length || parsed.cariler.length || parsed.personeller.length || parsed.hareketler.length || parsed.cekSenetler.length;
                         if (hasAnyRecords) appState = parsed;
                     }
                     if (currentUserRole !== 'viewer') cacheLocally();
@@ -2725,7 +2766,8 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
                 Acilis_Bakiyesi: Number(getKasaOpeningBalance(k)) || 0,
                 Acilis_Tarihi: k.openingDate || '',
                 Stok_Maliyeti_TL: Number(k.stockCostTRY) || 0,
-                Aciklama: k.note || ''
+                Aciklama: k.note || '',
+                Hesap_Aktif: k.isActive === false ? 'PASIF' : 'AKTIF'
             }));
             const kasaTxRows = appState.hareketler
                 .filter(h => h.module === 'KASA' || h.channelType === 'KASA')
@@ -2755,10 +2797,10 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
                 'Para Birimi': row.Para_Birimi || 'TRY', Tutar: Number(row.Tutar) || 0,
                 'TL Karşılığı': Number(row.TL_Karsiligi) || 0, Açıklama: row.Aciklama || ''
             }));
-            const kasaHeaders = ['Kayıt Türü', 'Tarih', 'Kasa', 'İşlem Türü', 'Para Birimi', 'Tutar', 'TL Karşılığı', 'Açıklama', 'Kayit_Tipi', 'ID', 'Kasa_Adi', 'Islem_Turu', 'Para_Birimi', 'TL_Karsiligi', 'Stok_Maliyeti_TL', 'Birim_Fiyat_TL', 'Islem_Toplam_TL', 'Satilan_Stok_Maliyeti_TL', 'Gerceklesen_Kar_Zarar_TL', 'Aciklama', 'Acilis_Bakiyesi', 'Acilis_Tarihi'];
+            const kasaHeaders = ['Kayıt Türü', 'Tarih', 'Kasa', 'İşlem Türü', 'Para Birimi', 'Tutar', 'TL Karşılığı', 'Açıklama', 'Kayit_Tipi', 'ID', 'Kasa_Adi', 'Islem_Turu', 'Para_Birimi', 'TL_Karsiligi', 'Stok_Maliyeti_TL', 'Birim_Fiyat_TL', 'Islem_Toplam_TL', 'Satilan_Stok_Maliyeti_TL', 'Gerceklesen_Kar_Zarar_TL', 'Aciklama', 'Acilis_Bakiyesi', 'Acilis_Tarihi', 'Hesap_Aktif'];
             const wsKasa = XLSX.utils.json_to_sheet(kasaDisplayRows.length ? kasaDisplayRows : [{
                 'Kayıt Türü': '', Tarih: '', Kasa: '', 'İşlem Türü': '', 'Para Birimi': 'TRY', Tutar: 0, 'TL Karşılığı': 0, Açıklama: '',
-                Kayit_Tipi: 'KASA_KARTI', ID: '', Kasa_Adi: '', Islem_Turu: '', Para_Birimi: 'TRY', TL_Karsiligi: 0, Aciklama: ''
+                Kayit_Tipi: 'KASA_KARTI', ID: '', Kasa_Adi: '', Islem_Turu: '', Para_Birimi: 'TRY', TL_Karsiligi: 0, Aciklama: '', Hesap_Aktif: 'AKTIF'
             }], { header: kasaHeaders });
             wsKasa['!cols'] = kasaHeaders.map((_, index) => index >= 8 ? { wch: 2, hidden: true } : { wch: index === 7 ? 36 : index === 2 ? 26 : 16 });
             XLSX.utils.book_append_sheet(wb, wsKasa, EXCEL_SHEETS[1]);
@@ -2779,12 +2821,13 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
                 TL_Karsiligi: Number(convertToTRY(b.balance, b.currency || 'TRY').toFixed(2)),
                 Stok_Maliyeti_TL: Number(b.stockCostTRY) || 0,
                 Acilis_Bakiyesi: Number(getBankaOpeningBalance(b)) || 0,
-                Acilis_Tarihi: b.openingDate || ''
+                Acilis_Tarihi: b.openingDate || '',
+                Hesap_Aktif: b.isActive === false ? 'PASIF' : 'AKTIF'
             }));
-            const bankaHeaders = ['Banka Adı', 'Şube / Hesap', 'IBAN', 'Para Birimi', 'Bakiye', 'TL Karşılığı', 'ID', 'Banka_Adi', 'Sube_Hesap_No', 'Para_Birimi', 'Stok_Maliyeti_TL', 'Acilis_Bakiyesi', 'Acilis_Tarihi'];
+            const bankaHeaders = ['Banka Adı', 'Şube / Hesap', 'IBAN', 'Para Birimi', 'Bakiye', 'TL Karşılığı', 'ID', 'Banka_Adi', 'Sube_Hesap_No', 'Para_Birimi', 'Stok_Maliyeti_TL', 'Acilis_Bakiyesi', 'Acilis_Tarihi', 'Hesap_Aktif'];
             const wsBanka = XLSX.utils.json_to_sheet(bankaRows.length ? bankaRows : [{
                 'Banka Adı': '', 'Şube / Hesap': '', IBAN: '', 'Para Birimi': 'TRY', Bakiye: 0, 'TL Karşılığı': 0,
-                ID: '', Banka_Adi: '', Sube_Hesap_No: '', Para_Birimi: 'TRY', Stok_Maliyeti_TL: 0, Acilis_Bakiyesi: 0, Acilis_Tarihi: ''
+                ID: '', Banka_Adi: '', Sube_Hesap_No: '', Para_Birimi: 'TRY', Stok_Maliyeti_TL: 0, Acilis_Bakiyesi: 0, Acilis_Tarihi: '', Hesap_Aktif: 'AKTIF'
             }], { header: bankaHeaders });
             wsBanka['!cols'] = bankaHeaders.map((_, index) => index >= 6 ? { wch: 2, hidden: true } : { wch: index === 1 || index === 2 ? 30 : 20 });
             XLSX.utils.book_append_sheet(wb, wsBanka, EXCEL_SHEETS[2]);
@@ -2870,9 +2913,10 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
                         Cari_ID: h.cariId || '',
                         Belge_No: h.documentNo || '',
                         Personel_ID: h.personelId || '',
+                        Cek_Senet_ID: h.cekSenetId || '', Cek_Senet_Doviz: h.cekSenetCurrency || '', Cek_Senet_Tutar: Number(h.cekSenetAmount) || 0,
                     };
                 });
-            const ggHeaders = ['Tarih', 'Tür', 'Kategori', 'Açıklama', 'Kanal / Hesap', 'Tutar', 'Belge No', 'Referans', 'ID', 'Islem_Turu', 'Belge_No', 'Aciklama', 'Modul', 'Para_Birimi', 'Kanal_Tipi', 'Kanal_ID', 'Kanal_Tutar', 'Kanal_ID_Hedef', 'Kanal_Tutar_Hedef', 'Stok_Maliyeti_Aktarilan_TL', 'Kanal_Adi', 'Cari_ID', 'Personel_ID', 'Stok_Yonu', 'Stok_Doviz', 'Stok_Kasa_ID', 'Stok_Banka_ID', 'Stok_Miktar', 'Stok_Birim_Fiyat_TL', 'Stok_Maliyet_TL', 'Satilan_Stok_Maliyeti_TL', 'Gerceklesen_Kar_Zarar_TL'];
+            const ggHeaders = ['Tarih', 'Tür', 'Kategori', 'Açıklama', 'Kanal / Hesap', 'Tutar', 'Belge No', 'Referans', 'ID', 'Islem_Turu', 'Belge_No', 'Aciklama', 'Modul', 'Para_Birimi', 'Kanal_Tipi', 'Kanal_ID', 'Kanal_Tutar', 'Kanal_ID_Hedef', 'Kanal_Tutar_Hedef', 'Stok_Maliyeti_Aktarilan_TL', 'Kanal_Adi', 'Cari_ID', 'Personel_ID', 'Stok_Yonu', 'Stok_Doviz', 'Stok_Kasa_ID', 'Stok_Banka_ID', 'Stok_Miktar', 'Stok_Birim_Fiyat_TL', 'Stok_Maliyet_TL', 'Satilan_Stok_Maliyeti_TL', 'Gerceklesen_Kar_Zarar_TL', 'Cek_Senet_ID', 'Cek_Senet_Doviz', 'Cek_Senet_Tutar'];
             const wsGG = XLSX.utils.json_to_sheet(ggRows.length ? ggRows : [{
                 Tarih: '', Islem_Turu: '', Belge_No: '', Kategori: '', Aciklama: '', Tutar: 0, Referans: '', ID: '', Modul: 'GELIR_GIDER', Para_Birimi: 'TRY', Kanal_Tipi: '', Kanal_ID: '', Kanal_Tutar: 0, Kanal_ID_Hedef: '', Kanal_Tutar_Hedef: 0, Stok_Maliyeti_Aktarilan_TL: 0, Kanal_Adi: '', Cari_ID: '', Personel_ID: ''
             }], { header: ggHeaders });
@@ -2908,6 +2952,17 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
             XLSX.utils.book_append_sheet(wb, wsProperties, EXCEL_SHEETS[13]);
             const wsEquipment = XLSX.utils.json_to_sheet(appState.demirbaslar.length ? appState.demirbaslar.map(x=>({ID:x.id,Ad:x.name,Kategori:x.category,Seri_No:x.serialNumber,Bulundugu_Yer:x.location,Alis_Tarihi:x.acquisitionDate,Alis_Bedeli_TL:Number(x.acquisitionCost)||0,Durum:x.status,Sorumlu:x.assignedTo,Garanti_Bitis:x.warrantyUntil,Notlar:x.notes||''})) : [{ID:'',Ad:'',Kategori:'',Seri_No:'',Bulundugu_Yer:'',Alis_Tarihi:'',Alis_Bedeli_TL:0,Durum:'',Sorumlu:'',Garanti_Bitis:'',Notlar:''}]);
             XLSX.utils.book_append_sheet(wb, wsEquipment, EXCEL_SHEETS[14]);
+            const checkHeaders = ['Belge Türü', 'Yön', 'Belge No', 'Cari', 'Banka', 'Şube', 'Düzenleme Tarihi', 'Vade Tarihi', 'Tutar', 'Para Birimi', 'Durum', 'Açıklama', 'Sonuç Tarihi', 'Kanal_Tipi', 'Kanal_ID', 'Hareket_ID', 'ID'];
+            const checkRows = (appState.cekSenetler || []).map(item => ({ 'Belge Türü': item.instrumentType || '', Yön: item.direction || '', 'Belge No': item.documentNo || '', Cari: item.party || '', Banka: item.bank || '', Şube: item.branch || '', 'Düzenleme Tarihi': item.issueDate || '', 'Vade Tarihi': item.dueDate || '', Tutar: Number(item.amount) || 0, 'Para Birimi': item.currency || 'TRY', Durum: item.status || '', Açıklama: item.notes || '', 'Sonuç Tarihi': item.settlementDate || '', Kanal_Tipi: item.channelType || '', Kanal_ID: item.channelId || '', Hareket_ID: item.transactionId || '', ID: item.id || '' }));
+            const wsChecks = XLSX.utils.json_to_sheet(checkRows.length ? checkRows : [Object.fromEntries(checkHeaders.map(header => [header, '']))], { header: checkHeaders });
+            wsChecks['!cols'] = checkHeaders.map((_, index) => index >= 13 ? { wch: 2, hidden: true } : { wch: index === 11 ? 36 : 18 });
+            XLSX.utils.book_append_sheet(wb, wsChecks, EXCEL_SHEETS[15]);
+            const taskHeaders = ['Baslik', 'Aciklama', 'Son_Tarih', 'Oncelik', 'Durum', 'Olusturma_Tarihi', 'Tamamlanma_Tarihi', 'ID'];
+            const taskRows = (appState.gorevler || []).map(task => ({ Baslik: task.title || '', Aciklama: task.description || '', Son_Tarih: task.dueDate || '', Oncelik: task.priority || 'NORMAL', Durum: task.status || 'BEKLIYOR', Olusturma_Tarihi: task.createdAt || '', Tamamlanma_Tarihi: task.completedAt || '', ID: task.id || '' }));
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(taskRows.length ? taskRows : [Object.fromEntries(taskHeaders.map(header => [header, '']))], { header: taskHeaders }), EXCEL_SHEETS[16]);
+            const noteHeaders = ['Baslik', 'Icerik', 'Olusturma_Tarihi', 'Guncelleme_Tarihi', 'ID'];
+            const noteRows = (appState.notlar || []).map(note => ({ Baslik: note.title || '', Icerik: note.content || '', Olusturma_Tarihi: note.createdAt || '', Guncelleme_Tarihi: note.updatedAt || '', ID: note.id || '' }));
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(noteRows.length ? noteRows : [Object.fromEntries(noteHeaders.map(header => [header, '']))], { header: noteHeaders }), EXCEL_SHEETS[17]);
 
             const authRecord = JSON.parse(localStorage.getItem(AUTH_KEY) || 'null');
             const viewerAuthRecord = JSON.parse(localStorage.getItem(VIEWER_AUTH_KEY) || 'null');
@@ -2917,11 +2972,11 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
             }
             // Sekmeleri uygulamadaki modüllerin akışına göre sırala; gelir ve gider en sonda olsun.
             wb.SheetNames = [
-                EXCEL_SHEETS[0], EXCEL_SHEETS[1], EXCEL_SHEETS[2],
+                EXCEL_SHEETS[0], EXCEL_SHEETS[1], EXCEL_SHEETS[2], EXCEL_SHEETS[15],
                 EXCEL_SHEETS[9], EXCEL_SHEETS[10], EXCEL_SHEETS[5],
                 EXCEL_SHEETS[7], EXCEL_SHEETS[8], EXCEL_SHEETS[4],
                 EXCEL_SHEETS[13], EXCEL_SHEETS[11], EXCEL_SHEETS[12],
-                EXCEL_SHEETS[14], EXCEL_SHEETS[6], EXCEL_SHEETS[3], AUTH_SHEET
+                EXCEL_SHEETS[14], EXCEL_SHEETS[6], EXCEL_SHEETS[3], EXCEL_SHEETS[16], EXCEL_SHEETS[17], AUTH_SHEET
             ].filter(name => wb.Sheets[name]);
             wb.Workbook = wb.Workbook || {};
             wb.Workbook.Sheets = wb.SheetNames.map(name => ({ Hidden: name === AUTH_SHEET ? 1 : 0 }));
@@ -2960,7 +3015,10 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
                 araclar: [],
                 aracKayitlari: [],
                 gayrimenkuller: [],
-                demirbaslar: []
+                demirbaslar: [],
+                cekSenetler: Array.isArray(appState.cekSenetler) ? cloneData(appState.cekSenetler) : [],
+                gorevler: [],
+                notlar: []
             };
             const resolveVisibleChannel = (label, fallbackType = '', fallbackId = '', fallbackCariId = '') => {
                 const raw = String(label || '').trim();
@@ -3020,6 +3078,7 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
                         name: String(readField(r, 'Kasa', 'Kasa_Adi')),
                         currency: ['TRY', 'USD', 'EUR', 'ALTIN'].includes(String(readField(r, 'Para Birimi', 'Para_Birimi'))) ? String(readField(r, 'Para Birimi', 'Para_Birimi')) : 'TRY',
                         balance: Number(r.Tutar) || 0,
+                        isActive: String(r.Hesap_Aktif || '').toLocaleUpperCase('tr-TR') !== 'PASIF',
                         ...(r.Acilis_Bakiyesi !== '' && r.Acilis_Bakiyesi != null && Number.isFinite(Number(r.Acilis_Bakiyesi)) ? { openingBalance: Number(r.Acilis_Bakiyesi) } : {}),
                         openingDate: normalizeImportDate(r.Acilis_Tarihi) || '',
                         stockCostTRY: Number(r.Stok_Maliyeti_TL) || 0,
@@ -3040,6 +3099,7 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
                         iban: r.IBAN ? String(r.IBAN) : '',
                         currency: ['TRY', 'USD', 'EUR'].includes(String(readField(r, 'Para Birimi', 'Para_Birimi'))) ? String(readField(r, 'Para Birimi', 'Para_Birimi')) : 'TRY',
                         balance: Number(r.Bakiye) || 0,
+                        isActive: String(r.Hesap_Aktif || '').toLocaleUpperCase('tr-TR') !== 'PASIF',
                         ...(r.Acilis_Bakiyesi !== '' && r.Acilis_Bakiyesi != null && Number.isFinite(Number(r.Acilis_Bakiyesi)) ? { openingBalance: Number(r.Acilis_Bakiyesi) } : {}),
                         openingDate: normalizeImportDate(r.Acilis_Tarihi) || '',
                         stockCostTRY: Number(r.Stok_Maliyeti_TL) || 0
@@ -3194,6 +3254,7 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
                     channelAmount: Number(r.Kanal_Tutar) || 0,
                     documentNo: String(readField(r, 'Belge No', 'Belge_No') || ''),
                     reference: r.Referans ? String(r.Referans) : '', personelId: '', description: String(readField(r, 'Açıklama', 'Aciklama') || ''),
+                    cekSenetId: String(r.Cek_Senet_ID || ''), cekSenetCurrency: String(r.Cek_Senet_Doviz || ''), cekSenetAmount: Number(r.Cek_Senet_Tutar) || 0,
                         stockAction: r.Stok_Yonu || '', stockCurrency: r.Stok_Doviz || '', stockKasaId: r.Stok_Kasa_ID || '', stockBankaId: r.Stok_Banka_ID || '',
                         stockQuantity: Number(r.Stok_Miktar) || 0, stockUnitPriceTRY: Number(r.Stok_Birim_Fiyat_TL) || 0,
                         stockCostTRY: Number(r.Stok_Maliyet_TL) || 0, stockCostRemovedTRY: Number(r.Satilan_Stok_Maliyeti_TL) || 0,
@@ -3273,6 +3334,12 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
             if(wsProperties) nextState.gayrimenkuller=XLSX.utils.sheet_to_json(wsProperties,{defval:''}).filter(r=>r.Tanim).map(r=>({id:String(r.ID||generateId('gayrimenkul')),title:String(r.Tanim||''),type:String(r.Tur||''),address:String(r.Adres||''),deedInfo:String(r.Tapu_Bilgisi||''),acquisitionDate:normalizeImportDate(r.Alis_Tarihi)||String(r.Alis_Tarihi||'').slice(0,10),acquisitionCost:Number(r.Alis_Bedeli_TL)||0,currentValue:Number(r.Guncel_Deger_TL)||0,status:String(r.Durum||'Aktif'),tenant:String(r.Kiraci||''),monthlyRent:Number(r.Aylik_Kira_TL)||0,notes:String(r.Notlar||'')}));
             const wsEquipment = wb.Sheets[EXCEL_SHEETS[14]];
             if(wsEquipment) nextState.demirbaslar=XLSX.utils.sheet_to_json(wsEquipment,{defval:''}).filter(r=>r.Ad).map(r=>({id:String(r.ID||generateId('demirbas')),name:String(r.Ad||''),category:String(r.Kategori||''),serialNumber:String(r.Seri_No||''),location:String(r.Bulundugu_Yer||''),acquisitionDate:normalizeImportDate(r.Alis_Tarihi)||String(r.Alis_Tarihi||'').slice(0,10),acquisitionCost:Number(r.Alis_Bedeli_TL)||0,status:String(r.Durum||'Aktif'),assignedTo:String(r.Sorumlu||''),warrantyUntil:normalizeImportDate(r.Garanti_Bitis)||String(r.Garanti_Bitis||'').slice(0,10),notes:String(r.Notlar||'')}));
+            const wsChecks = wb.Sheets[EXCEL_SHEETS[15]];
+            if (wsChecks) nextState.cekSenetler = XLSX.utils.sheet_to_json(wsChecks, { defval: '' }).filter(row => row['Belge No'] || row.ID).map(row => ({ id: String(row.ID || generateId('cs')), instrumentType: String(row['Belge Türü'] || 'CEK'), direction: String(row.Yön || 'ALINAN'), documentNo: String(row['Belge No'] || ''), party: String(row.Cari || ''), bank: String(row.Banka || ''), branch: String(row['Şube'] || ''), issueDate: normalizeImportDate(row['Düzenleme Tarihi']) || String(row['Düzenleme Tarihi'] || '').slice(0, 10), dueDate: normalizeImportDate(row['Vade Tarihi']) || String(row['Vade Tarihi'] || '').slice(0, 10), amount: Number(row.Tutar) || 0, currency: String(row['Para Birimi'] || 'TRY'), status: String(row.Durum || 'PORTFOYDE'), notes: String(row.Açıklama || ''), settlementDate: normalizeImportDate(row['Sonuç Tarihi']) || String(row['Sonuç Tarihi'] || '').slice(0, 10), channelType: String(row.Kanal_Tipi || ''), channelId: String(row.Kanal_ID || ''), transactionId: String(row.Hareket_ID || '') }));
+            const wsTasks = wb.Sheets[EXCEL_SHEETS[16]];
+            if (wsTasks) nextState.gorevler = XLSX.utils.sheet_to_json(wsTasks, { defval: '' }).filter(row => row.Baslik || row.ID).map(row => ({ id: String(row.ID || generateId('task')), title: String(row.Baslik || ''), description: String(row.Aciklama || ''), dueDate: normalizeImportDate(row.Son_Tarih) || String(row.Son_Tarih || '').slice(0, 10), priority: ['DUSUK', 'NORMAL', 'YUKSEK'].includes(String(row.Oncelik || '').toLocaleUpperCase('tr-TR')) ? String(row.Oncelik).toLocaleUpperCase('tr-TR') : 'NORMAL', status: String(row.Durum || '').toLocaleUpperCase('tr-TR') === 'TAMAMLANDI' ? 'TAMAMLANDI' : 'BEKLIYOR', createdAt: String(row.Olusturma_Tarihi || ''), completedAt: String(row.Tamamlanma_Tarihi || '') }));
+            const wsNotes = wb.Sheets[EXCEL_SHEETS[17]];
+            if (wsNotes) nextState.notlar = XLSX.utils.sheet_to_json(wsNotes, { defval: '' }).filter(row => row.Baslik || row.ID).map(row => ({ id: String(row.ID || generateId('note')), title: String(row.Baslik || ''), content: String(row.Icerik || ''), createdAt: String(row.Olusturma_Tarihi || ''), updatedAt: String(row.Guncelleme_Tarihi || '') }));
             const nonKasaMovementIds = new Set(nextState.hareketler.filter(tx => tx.id && tx.module !== 'KASA' && tx.channelType === 'KASA').map(tx => String(tx.id)));
             nextState.hareketler = nextState.hareketler.filter(tx => !(tx.module === 'KASA' && tx.id && nonKasaMovementIds.has(String(tx.id))));
             deduplicateMirroredIncomeExpenseTransactions(nextState);
@@ -3394,7 +3461,7 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
 
                 const hasAnyRecords = Boolean(parsedState && (
                     parsedState.kasalar.length || parsedState.bankalar.length || parsedState.cariler.length ||
-                    parsedState.personeller.length || parsedState.hareketler.length
+                    parsedState.personeller.length || parsedState.hareketler.length || parsedState.cekSenetler.length
                 ));
 
                 if (hasAnyRecords) {
@@ -3671,6 +3738,14 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
                 title: 'Banka',
                 subtitle: 'Banka hesapları, IBAN kopyalama ve havale/EFT/POS hareketleri'
             },
+            cariler: {
+                title: 'Cari Hesaplar',
+                subtitle: 'Müşteri ve tedarikçi cari hesapları, bakiye ve hareket geçmişi'
+            },
+            cekSenet: {
+                title: 'Çek / Senet',
+                subtitle: 'Alınan ve verilen çek/senetleri vadelerine ve tahsilat/ödeme durumlarına göre takip edin'
+            },
             alacaklar: {
                 title: 'Alacaklar',
                 subtitle: 'Tahakkuk eden ve tahsil edilmesi beklenen cari alacaklar'
@@ -3691,6 +3766,8 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
                 title: 'Raporlar ve Çıktılar',
                 subtitle: 'Gelir-gider ve cari alacak-borç raporlarını filtreleyin, Excel’e aktarın veya yazdırın'
             },
+            gorevler: { title: 'Görevler', subtitle: 'Yapılacak işlerinizi, öncelik ve son tarihleriyle takip edin' },
+            notlar: { title: 'Notlar', subtitle: 'Önemli bilgilerinizi çevrimdışı kaydedin ve düzenleyin' },
             kategoriler: {
                 title: 'İşlem Kategorileri',
                 subtitle: 'Gelir, gider ve personel işlem kategorilerinizi yönetin'
@@ -3876,6 +3953,37 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
             </div>`;
         }
 
+        function exportAccountMovements(key) {
+            const rows = accountMovementExportRows[key] || [];
+            if (!rows.length) { showToast('Aktarılacak hareket bulunamadı.', 'warning'); return; }
+            const isKasa = key === 'kasa';
+            const accounts = isKasa ? appState.kasalar : appState.bankalar;
+            const getName = account => account ? (isKasa ? account.name : account.bankName) : '';
+            const exportRows = rows.map(tx => {
+                const source = accounts.find(item => item.id === tx.channelId);
+                const target = accounts.find(item => item.id === tx.channelIdTo);
+                const cari = appState.cariler.find(item => item.id === tx.cariId);
+                const personnel = appState.personeller.find(item => item.id === tx.personelId);
+                const channel = tx.type === 'VIRMAN' && source && target
+                    ? `${getName(source)} → ${getName(target)}`
+                    : getName(source) || (cari && cari.title) || (personnel && personnel.fullName) || tx.channelType || '';
+                return {
+                    Tarih: formatDate(tx.date), Hesap: getName(source) || '',
+                    'İşlem Türü': tx.isOpeningBalance ? 'Açılış Bakiyesi' : String(tx.type || '').replace(/_/g, ' '),
+                    'Belge No': tx.documentNo || '', Kategori: tx.category || '', Açıklama: tx.description || '',
+                    Tutar: Number(tx.amount) || 0, 'Para Birimi': tx.currency || 'TRY',
+                    'Kanal / Cari': channel, Referans: tx.reference || '',
+                    'Stok Miktarı': Number(tx.stockQuantity) || '', 'Stok Para Birimi': tx.stockCurrency || ''
+                };
+            });
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(exportRows), isKasa ? 'Kasa Hareketleri' : 'Banka Hareketleri');
+            const account = isKasa ? appState.kasalar.find(item => item.id === selectedKasaId) : appState.bankalar.find(item => item.id === selectedBankaId);
+            const safeName = account ? `_${String(getName(account)).replace(/[^a-zA-Z0-9_-]+/g, '_')}` : '';
+            XLSX.writeFile(workbook, `ProFinans_${isKasa ? 'Kasa' : 'Banka'}_Hareketleri${safeName}_${getRelativeDate(0)}.xlsx`);
+            showToast(`${rows.length} hareket Excel dosyasına aktarıldı.`, 'success');
+        }
+
         function renderCurrentModule() {
             const container = document.getElementById('mainContent');
             if (!container) return;
@@ -3892,6 +4000,12 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
                 case 'bankalar':
                     renderBankalar(container);
                     break;
+                case 'cariler':
+                    renderCariler(container, 'ALL');
+                    break;
+                case 'cekSenet':
+                    renderCekSenet(container);
+                    break;
                 case 'alacaklar':
                     renderCariler(container, 'ALACAK');
                     break;
@@ -3906,6 +4020,12 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
                     break;
                 case 'raporlar':
                     renderReports(container);
+                    break;
+                case 'gorevler':
+                    renderTaskList(container);
+                    break;
+                case 'notlar':
+                    renderNotes(container);
                     break;
                 case 'kategoriler':
                     renderCategories(container);
@@ -4040,7 +4160,7 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
                 if (tx.module === 'KASA' && tx.channelType === 'KASA') direction = ['GIRIS', 'ALIS'].includes(tx.type) ? 1 : ['CIKIS', 'SATIS'].includes(tx.type) ? -1 : 0;
                 else if (tx.module === 'BANKA' && tx.channelType === 'BANKA') direction = tx.type === 'GIRIS' ? 1 : tx.type === 'CIKIS' ? -1 : 0;
                 else if (tx.module === 'GELIR_GIDER') direction = tx.type === 'GELIR' ? 1 : tx.type === 'GIDER' ? -1 : 0;
-                else if (tx.module === 'CARI') direction = tx.type === 'TAHSILAT' ? 1 : tx.type === 'ODEME' ? -1 : 0;
+                else if (tx.module === 'CARI' || tx.module === 'CEK_SENET') direction = tx.type === 'TAHSILAT' ? 1 : tx.type === 'ODEME' ? -1 : 0;
                 else if (tx.module === 'PERSONEL' && ['MAAS_ODEME', 'AVANS'].includes(tx.type)) direction = -1;
                 return total + direction * nativeAmount;
             }, 0);
@@ -4063,6 +4183,16 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
                 ? ['bg-cyan-950 border-cyan-800', 'bg-indigo-950 border-indigo-900', 'bg-emerald-950 border-emerald-900', 'bg-sky-950 border-sky-900', 'bg-violet-950 border-violet-900', 'bg-rose-950 border-rose-900', 'bg-amber-950 border-amber-900']
                 : ['bg-sky-50', 'bg-indigo-50', 'bg-emerald-50', 'bg-violet-50', 'bg-rose-50', 'bg-amber-50', 'bg-cyan-50'];
             return palette[index % palette.length];
+        }
+
+        function openDashboardCekSenet(instrumentType, direction) {
+            cekSenetFilter.query = '';
+            cekSenetFilter.instrumentType = instrumentType || 'ALL';
+            cekSenetFilter.direction = direction || 'ALL';
+            cekSenetFilter.status = 'ALL';
+            cekSenetFilter.startDate = '';
+            cekSenetFilter.endDate = '';
+            navigateTo('cekSenet');
         }
 
         function renderDashboard(container) {
@@ -4119,13 +4249,45 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
                 return txDate >= monthStart && txDate <= monthEnd;
             }).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 8);
 
+            // Çek/senet özetleri mevcut belge kayıtlarından hesaplanır; yeni kayıt oluşturulmaz.
+            const dashboardDocuments = Array.isArray(appState.cekSenetler) ? appState.cekSenetler : [];
+            const dashboardPending = item => item.direction === 'ALINAN'
+                ? ['PORTFOYDE', 'BANKAYA_VERILDI'].includes(item.status)
+                : item.status === 'VERILMEYI_BEKLIYOR';
+            const dashboardPendingDocuments = dashboardDocuments.filter(dashboardPending);
+            const dashboardDocumentTotal = rows => rows.reduce((sum, item) => {
+                const amount = convertToTRY(Number(item.amount) || 0, item.currency || 'TRY');
+                return sum + (Number.isFinite(amount) ? amount : 0);
+            }, 0);
+            const dashboardDocGroups = [
+                { type: 'CEK', direction: 'ALINAN', label: 'Alınan Çekler', color: 'emerald', icon: 'fa-file-invoice-dollar' },
+                { type: 'CEK', direction: 'VERILEN', label: 'Verilen Çekler', color: 'rose', icon: 'fa-money-check' },
+                { type: 'SENET', direction: 'ALINAN', label: 'Alınan Senetler', color: 'sky', icon: 'fa-file-signature' },
+                { type: 'SENET', direction: 'VERILEN', label: 'Verilen Senetler', color: 'violet', icon: 'fa-file-circle-check' }
+            ].map(group => {
+                const rows = dashboardPendingDocuments.filter(item => item.instrumentType === group.type && item.direction === group.direction);
+                return { ...group, rows, total: dashboardDocumentTotal(rows) };
+            });
+            const dashboardToday = dashboardDateKey(today);
+            const dashboardSoonDate = new Date(`${dashboardToday}T00:00:00`);
+            dashboardSoonDate.setDate(dashboardSoonDate.getDate() + 7);
+            const dashboardSoonKey = `${dashboardSoonDate.getFullYear()}-${String(dashboardSoonDate.getMonth() + 1).padStart(2, '0')}-${String(dashboardSoonDate.getDate()).padStart(2, '0')}`;
+            const dashboardOverdue = dashboardPendingDocuments.filter(item => {
+                const due = dashboardDateKey(item.dueDate);
+                return due && due < dashboardToday;
+            });
+            const dashboardDueSoon = dashboardPendingDocuments.filter(item => {
+                const due = dashboardDateKey(item.dueDate);
+                return due && due >= dashboardToday && due <= dashboardSoonKey;
+            });
+
             container.innerHTML = `
                 <!-- Üst KPI Kartları -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
                     <!-- Kasa Bakiyeleri -->
-                    <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs">
+                    <div role="button" tabindex="0" aria-label="Kasa listesini aç" onclick="navigateTo('kasalar')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();navigateTo('kasalar')}" class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs cursor-pointer transition hover:-translate-y-0.5 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-emerald-300">
                         <div class="flex items-center justify-between mb-2.5">
-                            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Kasalar</span>
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Kasalar <span class="ml-1 text-[9px] normal-case text-emerald-600">Listeyi aç ↗</span></span>
                             <span class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
                                 <i class="fa-solid fa-vault"></i>
                             </span>
@@ -4137,9 +4299,9 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
                     </div>
 
                     <!-- Banka Bakiyeleri -->
-                    <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs">
+                    <div role="button" tabindex="0" aria-label="Banka hesapları listesini aç" onclick="navigateTo('bankalar')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();navigateTo('bankalar')}" class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs cursor-pointer transition hover:-translate-y-0.5 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-sky-300">
                         <div class="flex items-center justify-between mb-2.5">
-                            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Banka Bakiyeleri</span>
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Banka Bakiyeleri <span class="ml-1 text-[9px] normal-case text-sky-600">Listeyi aç ↗</span></span>
                             <span class="w-9 h-9 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center">
                                 <i class="fa-solid fa-building-columns"></i>
                             </span>
@@ -4160,19 +4322,21 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
                         </div>
                         <div class="space-y-1">
                             <div class="flex items-center justify-between text-xs">
-                                <span class="text-slate-500 font-medium">Toplam Alacak:</span>
-                                <span class="font-bold text-emerald-600">${formatMoney(toplamAlacak, 'TRY')}</span>
+                                <button type="button" onclick="navigateTo('alacaklar')" class="text-slate-500 font-medium hover:text-emerald-700">Toplam Alacak ↗</button>
+                                <button type="button" onclick="navigateTo('alacaklar')" class="font-bold text-emerald-600 hover:underline">${formatMoney(toplamAlacak, 'TRY')}</button>
                             </div>
                             <div class="flex items-center justify-between text-xs">
-                                <span class="text-slate-500 font-medium">Toplam Borç:</span>
-                                <span class="font-bold text-rose-600">${formatMoney(toplamBorc, 'TRY')}</span>
+                                <button type="button" onclick="navigateTo('borclar')" class="text-slate-500 font-medium hover:text-rose-700">Toplam Borç ↗</button>
+                                <button type="button" onclick="navigateTo('borclar')" class="font-bold text-rose-600 hover:underline">${formatMoney(toplamBorc, 'TRY')}</button>
                             </div>
                         </div>
-                        <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px]">
-                            <span class="text-slate-500">Net Cari Fark:</span>
-                            <span class="font-bold ${(toplamAlacak - toplamBorc) >= 0 ? 'text-indigo-600' : 'text-rose-600'}">
-                                ${formatMoney(toplamAlacak - toplamBorc, 'TRY')}
-                            </span>
+                        <div class="mt-3 pt-2.5 border-t border-slate-100">
+                            <div class="flex items-center justify-between text-[11px]">
+                                <span class="text-slate-500">Net Cari Fark</span>
+                                <span class="font-bold ${(toplamAlacak - toplamBorc) >= 0 ? 'text-indigo-600' : 'text-rose-600'}">
+                                    ${formatMoney(toplamAlacak - toplamBorc, 'TRY')}
+                                </span>
+                            </div>
                         </div>
                     </div>
 
@@ -4194,6 +4358,41 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
                         </div>
                     </div>
                 </div>
+
+                <!-- Çek / Senet Hızlı Özeti -->
+                <section class="rounded-2xl border border-slate-200/80 bg-white p-4 sm:p-5 shadow-xs">
+                    <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h2 class="text-sm font-bold text-slate-900">Çek & Senet Özeti</h2>
+                            <p class="text-[11px] text-slate-500">Tahsilat veya ödeme bekleyen belgeler · Tutarlar TL karşılığıdır</p>
+                        </div>
+                        <button onclick="openDashboardCekSenet('ALL','ALL')" class="rounded-lg bg-indigo-50 px-3 py-2 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-100">
+                            Tüm Çek / Senetler <i class="fa-solid fa-arrow-right ml-1"></i>
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                        ${dashboardDocGroups.map(group => `
+                            <button type="button" onclick="openDashboardCekSenet('${group.type}','${group.direction}')" class="rounded-xl border border-${group.color}-100 bg-${group.color}-50 p-4 text-left transition hover:-translate-y-0.5 hover:shadow-sm focus:outline-none focus:ring-2 focus:ring-${group.color}-300">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-[11px] font-bold text-${group.color}-800">${group.label}</span>
+                                    <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-white/80 text-${group.color}-700"><i class="fa-solid ${group.icon}"></i></span>
+                                </div>
+                                <div class="mt-2 text-lg font-extrabold text-${group.color}-900">${formatMoney(group.total, 'TRY')}</div>
+                                <div class="mt-1 text-[10px] font-medium text-${group.color}-700">${group.rows.length} bekleyen belge · Listeyi aç</div>
+                            </button>
+                        `).join('')}
+                    </div>
+                    <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <button type="button" onclick="openDashboardCekSenet('ALL','ALL')" class="flex items-center justify-between rounded-xl border ${dashboardOverdue.length ? 'border-amber-200 bg-amber-50' : 'border-slate-200 bg-slate-50'} px-4 py-3 text-left hover:shadow-sm">
+                            <span><span class="block text-[11px] font-bold text-amber-800">Vadesi Geçen</span><span class="text-[10px] text-amber-700">Tahsilat / ödeme bekliyor</span></span>
+                            <span class="text-xl font-extrabold ${dashboardOverdue.length ? 'text-amber-900' : 'text-slate-500'}">${dashboardOverdue.length}</span>
+                        </button>
+                        <button type="button" onclick="openDashboardCekSenet('ALL','ALL')" class="flex items-center justify-between rounded-xl border border-sky-100 bg-sky-50 px-4 py-3 text-left hover:shadow-sm">
+                            <span><span class="block text-[11px] font-bold text-sky-800">Önümüzdeki 7 Gün</span><span class="text-[10px] text-sky-700">Vadesi bugün veya yaklaşan</span></span>
+                            <span class="text-xl font-extrabold text-sky-900">${dashboardDueSoon.length}</span>
+                        </button>
+                    </div>
+                </section>
 
                 <!-- Orta Bölük: Döviz Kurları & Hızlı Güncelleme + Grafikler -->
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -4431,6 +4630,25 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
         // =====================================================================
         // 7. MODÜL 2: KASA & DÖVİZ YÖNETİMİ
         // =====================================================================
+        function getActiveKasalar() { return appState.kasalar.filter(account => account.isActive !== false); }
+        function getActiveBankalar() { return appState.bankalar.filter(account => account.isActive !== false); }
+        function getSelectableKasalar(existingId = '') { return appState.kasalar.filter(account => account.isActive !== false || account.id === existingId); }
+        function getSelectableBankalar(existingId = '') { return appState.bankalar.filter(account => account.isActive !== false || account.id === existingId); }
+        function isAccountActive(type, id) {
+            const account = type === 'KASA' ? appState.kasalar.find(item => item.id === id) : appState.bankalar.find(item => item.id === id);
+            return Boolean(account && account.isActive !== false);
+        }
+
+        async function toggleKasaActive(id) {
+            if (currentUserRole === 'viewer') return;
+            const account = appState.kasalar.find(item => item.id === id);
+            if (!account) return;
+            const activating = account.isActive === false;
+            if (!activating && !await confirmAction('Kasayı Pasife Al', `“${account.name}” kasasını pasife almak istiyor musunuz?`, 'Mevcut hareketler ve bakiye korunur. Pasif kasa yeni işlemlerde seçilemez; geçmiş hareketleri görüntülenebilir.')) return;
+            account.isActive = activating;
+            await commitStateChange(activating ? 'Kasa yeniden etkinleştirildi.' : 'Kasa pasife alındı.');
+        }
+
         function kasaHasMovements(kasaId) {
             const id = String(kasaId || '');
             return appState.hareketler.some(h =>
@@ -4472,6 +4690,7 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
                 ...openingAccounts.map(k => ({ id: `opening-${k.id}`, module: 'KASA', channelType: 'KASA', channelId: k.id, type: 'ACILIS', category: 'Açılış Bakiyesi', amount: getKasaOpeningBalance(k), currency: k.currency || 'TRY', date: k.openingDate || '', description: 'Kasa hesabı açılış bakiyesi', isOpeningBalance: true }))
             ].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
             const kasaFilteredTx = getFilteredAccountMovements(kasaDisplayTx, 'kasa');
+            accountMovementExportRows.kasa = kasaFilteredTx;
             const kasaPageSize = getMovementPageSize('kasa');
             const kasaTotalPages = Math.max(1, Number.isFinite(kasaPageSize) ? Math.ceil(kasaFilteredTx.length / kasaPageSize) : 1);
             movementListSettings.kasa.page = Math.min(Math.max(1, movementListSettings.kasa.page), kasaTotalPages);
@@ -4505,7 +4724,7 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
                         const stockAvg = Number(k.balance) > 0 && stockCost > 0 ? stockCost / Number(k.balance) : 0;
                         const stockValue = convertToTRY(k.balance, k.currency);
                         return `
-                        <div onclick="selectKasa('${k.id}', event)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectKasa('${k.id}',event)}" role="button" tabindex="0" aria-pressed="${selectedKasaId === k.id}" title="Hareketlerini görmek için kasayı seçin" class="${kasaColor} rounded-2xl p-5 border text-white shadow-xs flex flex-col justify-between cursor-pointer transition-all ${selectedKasaId === k.id ? 'ring-2 ring-indigo-400 shadow-lg scale-[1.01]' : 'hover:shadow-md hover:-translate-y-0.5'}">
+                        <div onclick="selectKasa('${k.id}', event)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectKasa('${k.id}',event)}" role="button" tabindex="0" aria-pressed="${selectedKasaId === k.id}" title="Hareketlerini görmek için kasayı seçin" class="${kasaColor} rounded-2xl p-4 border text-white shadow-xs flex flex-col justify-between cursor-pointer transition-all ${k.isActive === false ? 'opacity-65 saturate-75' : ''} ${selectedKasaId === k.id ? 'ring-2 ring-indigo-400 shadow-lg scale-[1.01]' : 'hover:shadow-md hover:-translate-y-0.5'}">
                             <div>
                                 <div class="flex items-center justify-between gap-2">
                                     <span class="px-2.5 py-0.5 rounded-md text-[10px] font-bold uppercase bg-white/10 text-white">
@@ -4514,6 +4733,7 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
                                     <div class="flex items-center gap-1">
                                         <button onclick="moveKasa('${k.id}', -1)" ${appState.kasalar.indexOf(k) === 0 ? 'disabled' : ''} class="p-1.5 rounded-lg text-white/70 hover:text-white hover:bg-white/10 disabled:opacity-30 disabled:cursor-not-allowed" title="Kasayı yukarı taşı" aria-label="Kasayı yukarı taşı"><i class="fa-solid fa-arrow-up text-xs"></i></button>
                                         <button onclick="moveKasa('${k.id}', 1)" ${appState.kasalar.indexOf(k) === appState.kasalar.length - 1 ? 'disabled' : ''} class="p-1.5 rounded-lg text-white/70 hover:text-white hover:bg-white/10 disabled:opacity-30 disabled:cursor-not-allowed" title="Kasayı aşağı taşı" aria-label="Kasayı aşağı taşı"><i class="fa-solid fa-arrow-down text-xs"></i></button>
+                                        <button onclick="event.stopPropagation();toggleKasaActive('${k.id}')" class="p-1.5 rounded-lg text-white/70 hover:text-amber-200 hover:bg-white/10" title="${k.isActive === false ? 'Kasayı yeniden etkinleştir' : 'Kasayı pasife al'}" aria-label="${k.isActive === false ? 'Kasayı yeniden etkinleştir' : 'Kasayı pasife al'}"><i class="fa-solid ${k.isActive === false ? 'fa-rotate-left' : 'fa-box-archive'} text-xs"></i></button>
                                         <button onclick="openKasaFormModal('${k.id}')" ${hasMovements ? 'disabled' : ''} class="p-1.5 rounded-lg text-white/70 hover:text-white hover:bg-white/10 disabled:opacity-30 disabled:cursor-not-allowed" title="${hasMovements ? 'Hareket bulunan kasa düzenlenemez' : 'Düzenle'}">
                                             <i class="fa-solid fa-pen text-xs"></i>
                                         </button>
@@ -4522,12 +4742,12 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
                                         </button>
                                     </div>
                                 </div>
-                                <h3 class="text-base font-bold text-white mt-2">${escapeHtml(k.name)}</h3>
+                                <h3 class="text-sm font-bold text-white mt-1.5">${escapeHtml(k.name)} ${k.isActive === false ? '<span class="ml-1 rounded-md bg-white/15 px-1.5 py-0.5 text-[9px] font-semibold">PASİF</span>' : ''}</h3>
                                 
                                 <p class="text-xs text-white/65 mt-0.5">${escapeHtml(k.note || 'Nakit kasa hesabı')}</p>
                             </div>
-                            <div class="mt-4 pt-3 border-t border-white/15 flex items-center justify-between gap-2 min-w-0">
-                                <span class="text-xl font-extrabold text-white whitespace-nowrap shrink-0">${formatMoney(k.balance, k.currency)}</span>
+                            <div class="mt-3 pt-2.5 border-t border-white/15 flex items-center justify-between gap-2 min-w-0">
+                                <span class="text-lg font-extrabold text-white whitespace-nowrap shrink-0">${formatMoney(k.balance, k.currency)}</span>
                                 ${k.currency !== 'TRY'
                                     ? k.currency === 'ALTIN' && !(Number(appState.rates.ALTIN) > 0)
                                         ? `<span class="text-xs font-medium text-white/70">Gram fiyatı girilmedi</span>`
@@ -4535,7 +4755,7 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
                                     : `<span class="text-[11px] text-white/55 text-right min-w-0">Ana Para Birimi</span>`}
                             </div>
                             ${k.currency !== 'TRY' ? `<div class="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 border-t border-white/10 pt-2 text-[10px] text-white/70"><span>Stok maliyeti: ${formatMoney(stockCost, 'TRY')}</span><span>Ort. maliyet: ${formatMoney(stockAvg, 'TRY')}/${k.currency === 'ALTIN' ? 'gr' : k.currency}</span>${Number(appState.rates[k.currency]) > 0 ? `<span class="col-span-2">Anlık değer: ${formatMoney(stockValue, 'TRY')} · Değer farkı: ${formatMoney(stockValue - stockCost, 'TRY')}</span>` : ''}</div>` : ''}
-                            ${selectedKasaId === k.id ? `<div class="mt-3 flex gap-2"><button onclick="event.stopPropagation();openGelirGiderModal('GELIR','KASA:${k.id}')" class="flex-1 rounded-lg bg-emerald-500/20 px-3 py-2 text-[11px] font-bold text-emerald-100 hover:bg-emerald-500/35"><i class="fa-solid fa-plus mr-1"></i>Gelir Kaydı</button><button onclick="event.stopPropagation();openGelirGiderModal('GIDER','KASA:${k.id}')" class="flex-1 rounded-lg bg-rose-500/20 px-3 py-2 text-[11px] font-bold text-rose-100 hover:bg-rose-500/35"><i class="fa-solid fa-minus mr-1"></i>Gider Kaydı</button></div>` : ''}
+                            ${selectedKasaId === k.id && k.isActive !== false ? `<div class="mt-3 flex gap-2"><button onclick="event.stopPropagation();openGelirGiderModal('GELIR','KASA:${k.id}')" class="flex-1 rounded-lg bg-emerald-500/20 px-3 py-2 text-[11px] font-bold text-emerald-100 hover:bg-emerald-500/35"><i class="fa-solid fa-plus mr-1"></i>Gelir Kaydı</button><button onclick="event.stopPropagation();openGelirGiderModal('GIDER','KASA:${k.id}')" class="flex-1 rounded-lg bg-rose-500/20 px-3 py-2 text-[11px] font-bold text-rose-100 hover:bg-rose-500/35"><i class="fa-solid fa-minus mr-1"></i>Gider Kaydı</button></div>` : ''}
                         </div>
                     `}).join('')}
                 </div>
@@ -4544,7 +4764,7 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
                 <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
                     <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
                         <div><h3 class="text-sm font-bold text-slate-900">${selectedKasa ? `${escapeHtml(selectedKasa.name)} Hareketleri` : 'Kasa ve Döviz Hareketleri'}</h3><span class="text-xs text-slate-500">${selectedKasa ? 'Seçili kasa' : 'Tüm kasalar'}</span></div>
-                        <div class="flex items-center gap-2"><span class="text-xs text-slate-500">${kasaFilteredTx.length} / ${kasaDisplayTx.length} kayıt</span>${selectedKasa ? '<button onclick="selectedKasaId=\'\';renderCurrentModule()" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Tüm Kasalar</button>' : ''}</div>
+                        <div class="flex items-center gap-2"><span class="text-xs text-slate-500">${kasaFilteredTx.length} / ${kasaDisplayTx.length} kayıt</span><button onclick="exportAccountMovements('kasa')" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold"><i class="fa-solid fa-file-excel mr-1"></i>Excel’e Aktar</button>${selectedKasa ? '<button onclick="selectedKasaId=\'\';renderCurrentModule()" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Tüm Kasalar</button>' : ''}</div>
                     </div>
                     ${renderAccountMovementFilters('kasa', kasaDisplayTx)}
                     <div class="overflow-x-auto">
@@ -4677,8 +4897,9 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
         }
 
         function openKasaInOutModal() {
-            if (!appState.kasalar.length) {
-                showToast('Önce bir kasa hesabı tanımlayın.', 'warning');
+            const activeKasalar = getActiveKasalar();
+            if (!activeKasalar.length) {
+                showToast('Önce bir etkin kasa hesabı tanımlayın.', 'warning');
                 return;
             }
             openModal(`
@@ -4704,7 +4925,7 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
                         <div>
                             <label class="block font-semibold text-slate-700 mb-1">Kasa *</label>
                             <select id="kioKasa" class="w-full border border-slate-300 rounded-xl px-3 py-2 bg-white outline-none focus:ring-2 focus:ring-emerald-500">
-                                ${appState.kasalar.map(k => `<option value="${k.id}">${escapeHtml(k.name)} (${formatMoney(k.balance, k.currency)})</option>`).join('')}
+                                ${activeKasalar.map(k => `<option value="${k.id}">${escapeHtml(k.name)} (${formatMoney(k.balance, k.currency)})</option>`).join('')}
                             </select>
                         </div>
                         <div>
@@ -4734,6 +4955,7 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
 
             const kasa = appState.kasalar.find(k => k.id === kasaId);
             if (!kasa || amount <= 0) return;
+            if (kasa.isActive === false) { showToast('Pasif kasaya yeni hareket eklenemez. Önce hesabı etkinleştirin.', 'warning'); return; }
             if (kasa.currency !== 'TRY') {
                 showToast('Döviz ve altın stok miktarını Alış-Satış ekranından kaydedin; maliyet bilgisi böylece doğru tutulur.', 'warning');
                 return;
@@ -4765,7 +4987,7 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
         }
 
         function openKasaStockModal() {
-            const stockVaults = appState.kasalar.filter(k => ['USD', 'EUR', 'ALTIN'].includes(k.currency));
+            const stockVaults = getActiveKasalar().filter(k => ['USD', 'EUR', 'ALTIN'].includes(k.currency));
             if (!stockVaults.length) {
                 showToast('Önce USD, EUR veya altın para birimli bir kasa ekleyin.', 'warning');
                 return;
@@ -4802,6 +5024,7 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
             const unitPriceTRY = Number(document.getElementById('ksPrice').value) || 0;
             const description = document.getElementById('ksDesc').value.trim();
             if (!kasa || !['USD', 'EUR', 'ALTIN'].includes(kasa.currency) || qty <= 0 || unitPriceTRY <= 0) return;
+            if (kasa.isActive === false) { showToast('Pasif kasaya yeni hareket eklenemez. Önce hesabı etkinleştirin.', 'warning'); return; }
             const currentCost = Number(kasa.stockCostTRY) || 0;
             if (type === 'SATIS' && qty > Number(kasa.balance) + 1e-9) {
                 showToast('Satış miktarı mevcut stoktan fazla olamaz.', 'warning');
@@ -4823,8 +5046,9 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
         }
 
         function openVirmanModal() {
-            if (appState.kasalar.length < 2) {
-                showToast('Virman için en az iki kasa hesabı gerekir.', 'warning');
+            const activeKasalar = getActiveKasalar();
+            if (activeKasalar.length < 2) {
+                showToast('Virman için en az iki etkin kasa hesabı gerekir.', 'warning');
                 return;
             }
             openModal(`
@@ -4837,13 +5061,13 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
                         <div>
                             <label class="block font-semibold text-slate-700 mb-1">Çıkış Kasası *</label>
                             <select id="vFrom" onchange="updateVirmanCalc()" class="w-full border border-slate-300 rounded-xl px-3 py-2 bg-white outline-none focus:ring-2 focus:ring-indigo-500">
-                                ${appState.kasalar.map(k => `<option value="${k.id}">${escapeHtml(k.name)} (${k.currency})</option>`).join('')}
+                                ${activeKasalar.map(k => `<option value="${k.id}">${escapeHtml(k.name)} (${k.currency})</option>`).join('')}
                             </select>
                         </div>
                         <div>
                             <label class="block font-semibold text-slate-700 mb-1">Giriş Kasası *</label>
                             <select id="vTo" onchange="updateVirmanCalc()" class="w-full border border-slate-300 rounded-xl px-3 py-2 bg-white outline-none focus:ring-2 focus:ring-indigo-500">
-                                ${appState.kasalar.map((k, idx) => `<option value="${k.id}" ${idx === 1 ? 'selected' : ''}>${escapeHtml(k.name)} (${k.currency})</option>`).join('')}
+                                ${activeKasalar.map((k, idx) => `<option value="${k.id}" ${idx === 1 ? 'selected' : ''}>${escapeHtml(k.name)} (${k.currency})</option>`).join('')}
                             </select>
                         </div>
                     </div>
@@ -4908,6 +5132,7 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
             const fromK = appState.kasalar.find(k => k.id === fromId);
             const toK = appState.kasalar.find(k => k.id === toId);
             if (!fromK || !toK) return;
+            if (fromK.isActive === false || toK.isActive === false) { showToast('Virman için etkin kasaları seçin.', 'warning'); return; }
             if (amt > Number(fromK.balance) + 1e-9) {
                 showToast('Virman tutarı gönderen kasa bakiyesini aşamaz.', 'warning');
                 return;
@@ -4961,6 +5186,16 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
             );
         }
 
+        async function toggleBankaActive(id) {
+            if (currentUserRole === 'viewer') return;
+            const account = appState.bankalar.find(item => item.id === id);
+            if (!account) return;
+            const activating = account.isActive === false;
+            if (!activating && !await confirmAction('Banka Hesabını Pasife Al', `“${account.bankName}” hesabını pasife almak istiyor musunuz?`, 'Mevcut hareketler ve bakiye korunur. Pasif hesap yeni işlemlerde seçilemez; geçmiş hareketleri görüntülenebilir.')) return;
+            account.isActive = activating;
+            await commitStateChange(activating ? 'Banka hesabı yeniden etkinleştirildi.' : 'Banka hesabı pasife alındı.');
+        }
+
         function selectBanka(bankaId, event) {
             if (event && event.target.closest('button')) return;
             selectedBankaId = selectedBankaId === bankaId ? '' : bankaId;
@@ -4993,6 +5228,7 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
                 ...openingBankAccounts.map(b => ({ id: `opening-${b.id}`, module: 'BANKA', channelType: 'BANKA', channelId: b.id, type: 'ACILIS', category: 'Açılış Bakiyesi', amount: getBankaOpeningBalance(b), currency: b.currency || 'TRY', date: b.openingDate || '', description: 'Banka hesabı açılış bakiyesi', isOpeningBalance: true }))
             ].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
             const bankaFilteredTx = getFilteredAccountMovements(bankaDisplayTx, 'banka');
+            accountMovementExportRows.banka = bankaFilteredTx;
             const bankaPageSize = getMovementPageSize('banka');
             const bankaTotalPages = Math.max(1, Number.isFinite(bankaPageSize) ? Math.ceil(bankaFilteredTx.length / bankaPageSize) : 1);
             movementListSettings.banka.page = Math.min(Math.max(1, movementListSettings.banka.page), bankaTotalPages);
@@ -5019,14 +5255,15 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
                         const hasMovements = bankaHasMovements(b.id);
                         const bankColor = getBankCardColor(index, true);
                         return `
-                        <div onclick="selectBanka('${b.id}', event)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectBanka('${b.id}',event)}" role="button" tabindex="0" aria-pressed="${selectedBankaId === b.id}" title="Hareketlerini görmek için banka hesabını seçin" class="${bankColor} text-white rounded-2xl p-5 shadow-sm flex flex-col justify-between cursor-pointer transition-all ${selectedBankaId === b.id ? 'ring-2 ring-indigo-400 shadow-lg scale-[1.01]' : 'hover:shadow-md hover:-translate-y-0.5'}">
+                        <div onclick="selectBanka('${b.id}', event)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectBanka('${b.id}',event)}" role="button" tabindex="0" aria-pressed="${selectedBankaId === b.id}" title="Hareketlerini görmek için banka hesabını seçin" class="${bankColor} text-white rounded-2xl p-4 shadow-sm flex flex-col justify-between cursor-pointer transition-all ${b.isActive === false ? 'opacity-65 saturate-75' : ''} ${selectedBankaId === b.id ? 'ring-2 ring-indigo-400 shadow-lg scale-[1.01]' : 'hover:shadow-md hover:-translate-y-0.5'}">
                             <div>
                                 <div class="flex items-center justify-between gap-2">
-                                    <span class="text-xs font-bold uppercase tracking-wider">${escapeHtml(b.bankName)}</span>
+                                    <span class="text-xs font-bold uppercase tracking-wider">${escapeHtml(b.bankName)} ${b.isActive === false ? '<span class="ml-1 rounded-md bg-white/15 px-1.5 py-0.5 text-[9px]">PASİF</span>' : ''}</span>
                                     <div class="flex items-center gap-1">
                                         <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-white/10">${b.currency}</span>
                                         <button onclick="moveBanka('${b.id}', -1)" ${index === 0 ? 'disabled' : ''} class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 disabled:opacity-30 disabled:cursor-not-allowed" title="Hesabı yukarı taşı" aria-label="Banka hesabını yukarı taşı"><i class="fa-solid fa-arrow-up text-xs"></i></button>
                                         <button onclick="moveBanka('${b.id}', 1)" ${index === appState.bankalar.length - 1 ? 'disabled' : ''} class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 disabled:opacity-30 disabled:cursor-not-allowed" title="Hesabı aşağı taşı" aria-label="Banka hesabını aşağı taşı"><i class="fa-solid fa-arrow-down text-xs"></i></button>
+                                        <button onclick="event.stopPropagation();toggleBankaActive('${b.id}')" class="p-1.5 rounded-lg text-slate-300 hover:text-amber-200 hover:bg-white/10" title="${b.isActive === false ? 'Hesabı yeniden etkinleştir' : 'Hesabı pasife al'}" aria-label="${b.isActive === false ? 'Hesabı yeniden etkinleştir' : 'Hesabı pasife al'}"><i class="fa-solid ${b.isActive === false ? 'fa-rotate-left' : 'fa-box-archive'} text-xs"></i></button>
                                         <button onclick="openBankaFormModal('${b.id}')" ${hasMovements ? 'disabled' : ''} class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 disabled:opacity-30 disabled:cursor-not-allowed" title="${hasMovements ? 'Hareket bulunan banka hesabı düzenlenemez' : 'Düzenle'}">
                                             <i class="fa-solid fa-pen text-xs"></i>
                                         </button>
@@ -5037,10 +5274,10 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
                                 </div>
                                 <div class="text-xs text-slate-400 mt-1 truncate">${escapeHtml(b.branchOrAccount || 'Ticari Hesap')}</div>
                                 
-                                <div class="mt-4 text-2xl font-extrabold tracking-tight">${formatMoney(b.balance, b.currency)}</div>
+                                <div class="mt-3 text-xl font-extrabold tracking-tight">${formatMoney(b.balance, b.currency)}</div>
                                 ${b.currency !== 'TRY' ? `<div class="text-[11px] text-slate-400 mt-0.5">≈ ${formatMoney(convertToTRY(b.balance, b.currency), 'TRY')}</div>` : ''}
                             </div>
-                            <div class="mt-4 pt-3 border-t border-white/10 flex items-center justify-between gap-2 text-[11px] font-mono text-slate-300">
+                            <div class="mt-3 pt-2.5 border-t border-white/10 flex items-center justify-between gap-2 text-[11px] font-mono text-slate-300">
                                 <span class="truncate">${escapeHtml(b.iban || 'IBAN belirtilmemiş')}</span>
                                 ${b.iban ? `
                                     <button onclick="copyIban('${escapeHtml(b.iban)}')" class="px-2 py-1 rounded-md bg-white/10 hover:bg-sky-500 text-white text-[10px] font-sans font-semibold shrink-0 transition-colors">
@@ -5048,7 +5285,7 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
                                     </button>
                                 ` : ''}
                             </div>
-                            ${selectedBankaId === b.id ? `<div class="mt-3 flex gap-2"><button onclick="event.stopPropagation();openGelirGiderModal('GELIR','BANKA:${b.id}')" class="flex-1 rounded-lg bg-emerald-500/20 px-3 py-2 text-[11px] font-bold text-emerald-100 hover:bg-emerald-500/35"><i class="fa-solid fa-plus mr-1"></i>Gelir Kaydı</button><button onclick="event.stopPropagation();openGelirGiderModal('GIDER','BANKA:${b.id}')" class="flex-1 rounded-lg bg-rose-500/20 px-3 py-2 text-[11px] font-bold text-rose-100 hover:bg-rose-500/35"><i class="fa-solid fa-minus mr-1"></i>Gider Kaydı</button></div>` : ''}
+                            ${selectedBankaId === b.id && b.isActive !== false ? `<div class="mt-3 flex gap-2"><button onclick="event.stopPropagation();openGelirGiderModal('GELIR','BANKA:${b.id}')" class="flex-1 rounded-lg bg-emerald-500/20 px-3 py-2 text-[11px] font-bold text-emerald-100 hover:bg-emerald-500/35"><i class="fa-solid fa-plus mr-1"></i>Gelir Kaydı</button><button onclick="event.stopPropagation();openGelirGiderModal('GIDER','BANKA:${b.id}')" class="flex-1 rounded-lg bg-rose-500/20 px-3 py-2 text-[11px] font-bold text-rose-100 hover:bg-rose-500/35"><i class="fa-solid fa-minus mr-1"></i>Gider Kaydı</button></div>` : ''}
                         </div>
                     `}).join('')}
                 </div>
@@ -5057,7 +5294,7 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
                 <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
                     <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
                         <div><h3 class="text-sm font-bold text-slate-900">${selectedBanka ? `${escapeHtml(selectedBanka.bankName)} Hareketleri` : 'Banka Hareketleri'}</h3><span class="text-xs text-slate-500">${selectedBanka ? 'Seçili hesap' : 'Tüm hesaplar'}</span></div>
-                        <div class="flex items-center gap-2"><span class="text-xs text-slate-500">${bankaFilteredTx.length} / ${bankaDisplayTx.length} kayıt</span>${selectedBanka ? '<button onclick="selectedBankaId=\'\';renderCurrentModule()" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Tüm Bankalar</button>' : ''}</div>
+                        <div class="flex items-center gap-2"><span class="text-xs text-slate-500">${bankaFilteredTx.length} / ${bankaDisplayTx.length} kayıt</span><button onclick="exportAccountMovements('banka')" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold"><i class="fa-solid fa-file-excel mr-1"></i>Excel’e Aktar</button>${selectedBanka ? '<button onclick="selectedBankaId=\'\';renderCurrentModule()" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Tüm Bankalar</button>' : ''}</div>
                     </div>
                     ${renderAccountMovementFilters('banka', bankaDisplayTx)}
                     <div class="overflow-x-auto">
@@ -5207,8 +5444,9 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
         }
 
         function openBankaTxModal() {
-            if (!appState.bankalar.length) {
-                showToast('Önce bir banka hesabı ekleyin.', 'warning');
+            const activeBankalar = getActiveBankalar();
+            if (!activeBankalar.length) {
+                showToast('Önce bir etkin banka hesabı ekleyin.', 'warning');
                 return;
             }
             openModal(`
@@ -5234,7 +5472,7 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
                         <div>
                             <label class="block font-semibold text-slate-700 mb-1">Banka Hesabı *</label>
                             <select id="btxBank" class="w-full border border-slate-300 rounded-xl px-3 py-2 bg-white outline-none focus:ring-2 focus:ring-sky-500">
-                                ${appState.bankalar.map(b => `<option value="${b.id}">${escapeHtml(b.bankName)} (${formatMoney(b.balance, b.currency)})</option>`).join('')}
+                                ${activeBankalar.map(b => `<option value="${b.id}">${escapeHtml(b.bankName)} (${formatMoney(b.balance, b.currency)})</option>`).join('')}
                             </select>
                         </div>
                         <div>
@@ -5264,6 +5502,7 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
 
             const bank = appState.bankalar.find(b => b.id === bankId);
             if (!bank || amount <= 0) return;
+            if (bank.isActive === false) { showToast('Pasif banka hesabına yeni hareket eklenemez. Önce hesabı etkinleştirin.', 'warning'); return; }
 
             bank.balance = type === 'GIRIS' ? bank.balance + amount : bank.balance - amount;
 
@@ -5287,14 +5526,15 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
         }
 
         function openBankaVirmanModal() {
-            if (appState.bankalar.length < 2) {
-                showToast('Virman için en az iki banka hesabı ekleyin.', 'warning');
+            const activeBankalar = getActiveBankalar();
+            if (activeBankalar.length < 2) {
+                showToast('Virman için en az iki etkin banka hesabı ekleyin.', 'warning');
                 return;
             }
             openModal(`
                 <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between"><h3 class="text-sm font-bold text-slate-900">Bankalar Arası Virman</h3><button onclick="closeModal()" class="text-slate-400"><i class="fa-solid fa-xmark"></i></button></div>
                 <form onsubmit="submitBankaVirman(event)" class="p-5 space-y-4 text-xs">
-                    <div class="grid grid-cols-2 gap-3"><label class="font-semibold text-slate-700">Gönderen Banka<select id="bvFrom" onchange="updateBankaVirmanCalc()" class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2">${appState.bankalar.map(b => `<option value="${b.id}">${escapeHtml(b.bankName)} (${b.currency})</option>`).join('')}</select></label><label class="font-semibold text-slate-700">Alıcı Banka<select id="bvTo" onchange="updateBankaVirmanCalc()" class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2">${appState.bankalar.map((b,i) => `<option value="${b.id}" ${i===1?'selected':''}>${escapeHtml(b.bankName)} (${b.currency})</option>`).join('')}</select></label></div>
+                    <div class="grid grid-cols-2 gap-3"><label class="font-semibold text-slate-700">Gönderen Banka<select id="bvFrom" onchange="updateBankaVirmanCalc()" class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2">${activeBankalar.map(b => `<option value="${b.id}">${escapeHtml(b.bankName)} (${b.currency})</option>`).join('')}</select></label><label class="font-semibold text-slate-700">Alıcı Banka<select id="bvTo" onchange="updateBankaVirmanCalc()" class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2">${activeBankalar.map((b,i) => `<option value="${b.id}" ${i===1?'selected':''}>${escapeHtml(b.bankName)} (${b.currency})</option>`).join('')}</select></label></div>
                     <div class="grid grid-cols-2 gap-3"><label class="font-semibold text-slate-700">Çıkış Tutarı *<input id="bvAmount" type="number" min="0.01" step="0.01" required oninput="updateBankaVirmanCalc()" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2"></label><label class="font-semibold text-slate-700">Tarih *<input id="bvDate" type="date" required value="${getRelativeDate(0)}" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2"></label></div>
                     <div id="bvCalc" class="rounded-xl border border-sky-200 bg-sky-50 p-3 text-sky-950">Hedef tutar, banka para birimleri ve güncel kurlara göre hesaplanır.</div>
                     <label class="block font-semibold text-slate-700">Açıklama<input id="bvDesc" placeholder="Virman açıklaması" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2"></label>
@@ -5334,6 +5574,7 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
             const date = document.getElementById('bvDate').value;
             const description = document.getElementById('bvDesc').value.trim();
             if (!fromBank || !toBank || fromBank.id === toBank.id || amount <= 0) { showToast('Farklı banka hesapları ve geçerli bir tutar seçin.', 'warning'); return; }
+            if (fromBank.isActive === false || toBank.isActive === false) { showToast('Virman için etkin banka hesaplarını seçin.', 'warning'); return; }
             if (amount > Number(fromBank.balance) + 1e-9) { showToast('Virman tutarı gönderen banka bakiyesini aşamaz.', 'warning'); return; }
             const targetAmount = computeBankaVirmanTarget(fromBank, toBank, amount);
             if (!Number.isFinite(targetAmount) || targetAmount <= 0) { showToast('Bu virman için geçerli döviz kuru girin.', 'warning'); return; }
@@ -5371,6 +5612,185 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
             };
         }
 
+        function getCekSenetStatusLabel(status) {
+            return ({ PORTFOYDE: 'Portföyde', BANKAYA_VERILDI: 'Bankaya verildi', VERILMEYI_BEKLIYOR: 'Ödeme bekliyor', TAHSIL_EDILDI: 'Tahsil edildi', ODENDI: 'Ödendi', IADE: 'İade edildi', KARSILIKSIZ: 'Karşılıksız' })[status] || status || '—';
+        }
+
+        function getCekSenetStatusTone(status) {
+            if (['TAHSIL_EDILDI', 'ODENDI'].includes(status)) return 'bg-emerald-50 text-emerald-700';
+            if (status === 'KARSILIKSIZ') return 'bg-rose-50 text-rose-700';
+            if (status === 'IADE') return 'bg-slate-100 text-slate-600';
+            return 'bg-amber-50 text-amber-800';
+        }
+
+        function renderCekSenet(container) {
+            const today = getRelativeDate(0);
+            const items = Array.isArray(appState.cekSenetler) ? appState.cekSenetler : (appState.cekSenetler = []);
+            const pending = item => item.direction === 'ALINAN'
+                ? ['PORTFOYDE', 'BANKAYA_VERILDI'].includes(item.status)
+                : item.status === 'VERILMEYI_BEKLIYOR';
+            const openItems = items.filter(pending);
+            const totalTRY = (rows) => rows.reduce((sum, item) => { const value = convertToTRY(Number(item.amount) || 0, item.currency || 'TRY'); return sum + (Number.isFinite(value) ? value : 0); }, 0);
+            const overdue = openItems.filter(item => item.dueDate && item.dueDate < today);
+            const query = String(cekSenetFilter.query || '').trim().toLocaleLowerCase('tr-TR');
+            const filtered = items.filter(item => {
+                const haystack = [item.instrumentType, item.direction, item.documentNo, item.party, item.bank, item.branch, item.notes, getCekSenetStatusLabel(item.status)].join(' ').toLocaleLowerCase('tr-TR');
+                return (!query || haystack.includes(query)) &&
+                    (cekSenetFilter.instrumentType === 'ALL' || item.instrumentType === cekSenetFilter.instrumentType) &&
+                    (cekSenetFilter.direction === 'ALL' || item.direction === cekSenetFilter.direction) &&
+                    (cekSenetFilter.status === 'ALL' || item.status === cekSenetFilter.status) &&
+                    (!cekSenetFilter.startDate || !item.dueDate || item.dueDate >= cekSenetFilter.startDate) &&
+                    (!cekSenetFilter.endDate || !item.dueDate || item.dueDate <= cekSenetFilter.endDate);
+            }).sort((a, b) => String(a.dueDate || '').localeCompare(String(b.dueDate || '')) || String(a.documentNo || '').localeCompare(String(b.documentNo || ''), 'tr'));
+            const statusOptions = ['PORTFOYDE', 'BANKAYA_VERILDI', 'VERILMEYI_BEKLIYOR', 'TAHSIL_EDILDI', 'ODENDI', 'IADE', 'KARSILIKSIZ'];
+            container.innerHTML = `
+                <div class="space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div><h2 class="text-base font-bold text-slate-900">Çek / Senet Takibi</h2><p class="mt-1 text-xs text-slate-500">Vade tarihlerini izleyin; tahsilat ve ödemeleri gerçekleştiğinde kasa veya bankaya kaydedin.</p></div>
+                        <div class="flex flex-wrap gap-2"><button onclick="exportCekSenetExcel()" class="rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-emerald-700"><i class="fa-solid fa-file-excel mr-1"></i>Excel’e Aktar</button><button onclick="openCekSenetForm()" class="rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-indigo-700"><i class="fa-solid fa-plus mr-1"></i>Çek / Senet Ekle</button></div>
+                    </div>
+                    <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                        <div class="rounded-xl border border-emerald-100 bg-emerald-50 p-4"><div class="text-[10px] font-semibold text-emerald-700">Alınan · Bekleyen</div><div class="mt-1 text-lg font-bold text-emerald-900">${formatMoney(totalTRY(openItems.filter(item => item.direction === 'ALINAN')), 'TRY')}</div><div class="text-[10px] text-emerald-700">${openItems.filter(item => item.direction === 'ALINAN').length} belge</div></div>
+                        <div class="rounded-xl border border-rose-100 bg-rose-50 p-4"><div class="text-[10px] font-semibold text-rose-700">Verilen · Bekleyen</div><div class="mt-1 text-lg font-bold text-rose-900">${formatMoney(totalTRY(openItems.filter(item => item.direction === 'VERILEN')), 'TRY')}</div><div class="text-[10px] text-rose-700">${openItems.filter(item => item.direction === 'VERILEN').length} belge</div></div>
+                        <div class="rounded-xl border ${overdue.length ? 'border-amber-200 bg-amber-50' : 'border-slate-200 bg-white'} p-4"><div class="text-[10px] font-semibold text-amber-700">Vadesi Geçen</div><div class="mt-1 text-lg font-bold text-amber-900">${overdue.length}</div><div class="text-[10px] text-amber-800">tahsilat veya ödeme bekleyen belge</div></div>
+                    </div>
+                    <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+                        <div class="page-filter-bar flex flex-wrap items-end gap-2 border-b border-slate-100 p-3">
+                            <label class="min-w-48 flex-1 text-[10px] font-semibold text-slate-500">Ara<input type="search" value="${escapeHtml(cekSenetFilter.query)}" oninput="cekSenetFilter.query=this.value;renderCurrentModulePreservingSearch(this)" placeholder="Belge no, cari, banka veya açıklama" class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-normal text-slate-700"></label>
+                            <label class="text-[10px] font-semibold text-slate-500">Belge<select onchange="cekSenetFilter.instrumentType=this.value;renderCurrentModule()" class="mt-1 block rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"><option value="ALL">Çek ve senet</option><option value="CEK" ${cekSenetFilter.instrumentType === 'CEK' ? 'selected' : ''}>Çek</option><option value="SENET" ${cekSenetFilter.instrumentType === 'SENET' ? 'selected' : ''}>Senet</option></select></label>
+                            <label class="text-[10px] font-semibold text-slate-500">Yön<select onchange="cekSenetFilter.direction=this.value;renderCurrentModule()" class="mt-1 block rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"><option value="ALL">Alınan ve verilen</option><option value="ALINAN" ${cekSenetFilter.direction === 'ALINAN' ? 'selected' : ''}>Alınan</option><option value="VERILEN" ${cekSenetFilter.direction === 'VERILEN' ? 'selected' : ''}>Verilen</option></select></label>
+                            <label class="text-[10px] font-semibold text-slate-500">Durum<select onchange="cekSenetFilter.status=this.value;renderCurrentModule()" class="mt-1 block rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"><option value="ALL">Tüm durumlar</option>${statusOptions.map(status => `<option value="${status}" ${cekSenetFilter.status === status ? 'selected' : ''}>${getCekSenetStatusLabel(status)}</option>`).join('')}</select></label>
+                            <label class="text-[10px] font-semibold text-slate-500">Vade başlangıcı<input type="date" value="${escapeHtml(cekSenetFilter.startDate)}" onchange="cekSenetFilter.startDate=this.value;renderCurrentModule()" class="mt-1 block rounded-lg border border-slate-300 px-2 py-2 text-xs"></label>
+                            <label class="text-[10px] font-semibold text-slate-500">Vade bitişi<input type="date" value="${escapeHtml(cekSenetFilter.endDate)}" onchange="cekSenetFilter.endDate=this.value;renderCurrentModule()" class="mt-1 block rounded-lg border border-slate-300 px-2 py-2 text-xs"></label>
+                            <button onclick="cekSenetFilter={query:'',instrumentType:'ALL',direction:'ALL',status:'ALL',startDate:'',endDate:''};renderCurrentModule()" class="rounded-lg bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-700">Temizle</button>
+                            <span class="ml-auto py-2 text-xs text-slate-500">${filtered.length} / ${items.length} kayıt</span>
+                        </div>
+                        <div class="overflow-x-auto"><table class="w-full min-w-[1050px] text-left text-xs"><thead class="bg-slate-50 text-[10px] uppercase tracking-wide text-slate-500"><tr><th class="px-4 py-3">Vade</th><th class="px-4 py-3">Belge</th><th class="px-4 py-3">Yön</th><th class="px-4 py-3">Belge No</th><th class="px-4 py-3">Cari</th><th class="px-4 py-3">Banka</th><th class="px-4 py-3 text-right">Tutar</th><th class="px-4 py-3">Durum</th><th class="px-4 py-3 text-right">İşlemler</th></tr></thead><tbody class="divide-y divide-slate-100">
+                            ${filtered.length ? filtered.map(item => {
+                                const completed = Boolean(item.transactionId);
+                                const late = pending(item) && item.dueDate && item.dueDate < today;
+                                const directionLabel = item.direction === 'ALINAN' ? 'Alınan' : 'Verilen';
+                                return `<tr class="hover:bg-slate-50"><td class="px-4 py-3 whitespace-nowrap font-semibold ${late ? 'text-rose-700' : 'text-slate-600'}">${escapeHtml(formatDate(item.dueDate))}${late ? '<div class="mt-0.5 text-[10px] font-medium">Vadesi geçti</div>' : ''}</td><td class="px-4 py-3">${item.instrumentType === 'SENET' ? 'Senet' : 'Çek'}</td><td class="px-4 py-3"><span class="rounded-md px-2 py-1 ${item.direction === 'ALINAN' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}">${directionLabel}</span></td><td class="px-4 py-3 font-semibold text-slate-800">${escapeHtml(item.documentNo || '—')}</td><td class="px-4 py-3">${escapeHtml(item.party || '—')}</td><td class="px-4 py-3">${escapeHtml([item.bank, item.branch].filter(Boolean).join(' · ') || '—')}</td><td class="px-4 py-3 whitespace-nowrap text-right font-bold">${formatMoney(Number(item.amount) || 0, item.currency || 'TRY')}</td><td class="px-4 py-3"><span class="rounded-md px-2 py-1 text-[10px] font-semibold ${getCekSenetStatusTone(item.status)}">${getCekSenetStatusLabel(item.status)}</span></td><td class="px-4 py-3 whitespace-nowrap text-right">${pending(item) ? `<button onclick="openCekSenetSettlement('${item.id}')" class="rounded-lg px-2 py-1.5 font-semibold text-indigo-700 hover:bg-indigo-50">${item.direction === 'ALINAN' ? 'Tahsil Et' : 'Ödeme Yap'}</button>` : ''}${!completed ? `<button onclick="openCekSenetForm('${item.id}')" class="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100" title="Düzenle"><i class="fa-solid fa-pen"></i></button><button onclick="openCekSenetStatusModal('${item.id}')" class="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100" title="Durumu Güncelle"><i class="fa-solid fa-rotate"></i></button><button onclick="deleteCekSenet('${item.id}')" class="rounded-lg p-1.5 text-rose-600 hover:bg-rose-50" title="Sil"><i class="fa-solid fa-trash"></i></button>` : '<span class="ml-1 text-[10px] text-slate-400">Hesap hareketine işlendi</span>'}</td></tr>`;
+                            }).join('') : '<tr><td colspan="9" class="px-4 py-12 text-center text-slate-400">Filtreye uygun çek veya senet kaydı bulunamadı.</td></tr>'}
+                        </tbody></table></div>
+                    </section>
+                </div>`;
+        }
+
+        function openCekSenetForm(id = '') {
+            if (currentUserRole === 'viewer') { showToast('İzleyici hesabında kayıt ekleme veya değiştirme yapılamaz.', 'warning'); return; }
+            const existing = id ? appState.cekSenetler.find(item => item.id === id) : null;
+            if (existing && existing.transactionId) { showToast('Tahsil edilmiş veya ödenmiş belge düzenlenemez.', 'warning'); return; }
+            openModal(`<div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between"><div><h3 class="text-sm font-bold text-slate-900">${existing ? 'Çek / Senet Kaydını Düzenle' : 'Yeni Çek / Senet'}</h3><p class="mt-1 text-[11px] text-slate-500">Vade gelmeden kasa veya banka bakiyesi değişmez.</p></div><button type="button" onclick="closeModal()" class="text-slate-400"><i class="fa-solid fa-xmark"></i></button></div>
+                <form onsubmit="submitCekSenet(event,'${existing ? existing.id : ''}')" class="space-y-4 p-5 text-xs">
+                    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2"><label class="font-semibold text-slate-700">Belge türü<select id="csType" class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2"><option value="CEK" ${!existing || existing.instrumentType === 'CEK' ? 'selected' : ''}>Çek</option><option value="SENET" ${existing?.instrumentType === 'SENET' ? 'selected' : ''}>Senet</option></select></label><label class="font-semibold text-slate-700">Yön<select id="csDirection" class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2"><option value="ALINAN" ${!existing || existing.direction === 'ALINAN' ? 'selected' : ''}>Alınan</option><option value="VERILEN" ${existing?.direction === 'VERILEN' ? 'selected' : ''}>Verilen</option></select></label></div>
+                    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2"><label class="font-semibold text-slate-700">Belge numarası *<input id="csDocumentNo" required value="${escapeHtml(existing?.documentNo || '')}" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2"></label><label class="font-semibold text-slate-700">Cari / Firma<input id="csParty" value="${escapeHtml(existing?.party || '')}" list="csPartyList" placeholder="Cari adı (isteğe bağlı)" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2"><datalist id="csPartyList">${appState.cariler.map(item => `<option value="${escapeHtml(item.title)}">`).join('')}</datalist></label></div>
+                    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2"><label class="font-semibold text-slate-700">Banka<input id="csBank" value="${escapeHtml(existing?.bank || '')}" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2"></label><label class="font-semibold text-slate-700">Şube<input id="csBranch" value="${escapeHtml(existing?.branch || '')}" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2"></label></div>
+                    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2"><label class="font-semibold text-slate-700">Düzenleme tarihi<input id="csIssueDate" type="date" value="${escapeHtml(existing?.issueDate || getRelativeDate(0))}" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2"></label><label class="font-semibold text-slate-700">Vade tarihi *<input id="csDueDate" type="date" required value="${escapeHtml(existing?.dueDate || getRelativeDate(0))}" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2"></label></div>
+                    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2"><label class="font-semibold text-slate-700">Tutar *<input id="csAmount" type="number" min="0.01" step="0.01" required value="${Number(existing?.amount) || ''}" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2"></label><label class="font-semibold text-slate-700">Para birimi<select id="csCurrency" class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2"><option value="TRY" ${!existing || existing.currency === 'TRY' ? 'selected' : ''}>TRY</option><option value="USD" ${existing?.currency === 'USD' ? 'selected' : ''}>USD</option><option value="EUR" ${existing?.currency === 'EUR' ? 'selected' : ''}>EUR</option></select></label></div>
+                    <label class="block font-semibold text-slate-700">Açıklama<textarea id="csNotes" rows="2" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2">${escapeHtml(existing?.notes || '')}</textarea></label>
+                    <div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="rounded-xl bg-slate-100 px-4 py-2 font-semibold text-slate-700">İptal</button><button type="submit" class="rounded-xl bg-indigo-600 px-4 py-2 font-semibold text-white">Kaydet</button></div>
+                </form>`);
+        }
+
+        async function submitCekSenet(event, id = '') {
+            event.preventDefault();
+            if (currentUserRole === 'viewer') return;
+            const documentNo = document.getElementById('csDocumentNo').value.trim();
+            const amount = Number(document.getElementById('csAmount').value) || 0;
+            const dueDate = document.getElementById('csDueDate').value;
+            const currency = document.getElementById('csCurrency').value;
+            if (!documentNo || amount <= 0 || !dueDate) { showToast('Belge no, vade tarihi ve tutarı kontrol edin.', 'warning'); return; }
+            const duplicate = appState.cekSenetler.some(item => item.id !== id && item.documentNo.trim().toLocaleLowerCase('tr-TR') === documentNo.toLocaleLowerCase('tr-TR') && item.instrumentType === document.getElementById('csType').value && item.direction === document.getElementById('csDirection').value);
+            if (duplicate) { showToast('Aynı tür ve yönde bu belge numarası zaten kayıtlı.', 'warning'); return; }
+            const record = { instrumentType: document.getElementById('csType').value, direction: document.getElementById('csDirection').value, documentNo, party: document.getElementById('csParty').value.trim(), bank: document.getElementById('csBank').value.trim(), branch: document.getElementById('csBranch').value.trim(), issueDate: document.getElementById('csIssueDate').value, dueDate, amount, currency, notes: document.getElementById('csNotes').value.trim() };
+            if (id) Object.assign(appState.cekSenetler.find(item => item.id === id), record);
+            else appState.cekSenetler.push({ id: generateId('cs'), ...record, status: record.direction === 'ALINAN' ? 'PORTFOYDE' : 'VERILMEYI_BEKLIYOR', settlementDate: '', channelType: '', channelId: '', transactionId: '' });
+            closeModal();
+            await commitStateChange(id ? 'Çek / senet kaydı güncellendi.' : 'Çek / senet kaydı eklendi.');
+        }
+
+        function openCekSenetStatusModal(id) {
+            const item = appState.cekSenetler.find(row => row.id === id);
+            if (!item || item.transactionId) return;
+            const allowed = item.direction === 'ALINAN' ? ['PORTFOYDE', 'BANKAYA_VERILDI', 'IADE', 'KARSILIKSIZ'] : ['VERILMEYI_BEKLIYOR', 'IADE'];
+            openModal(`<div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between"><h3 class="text-sm font-bold">Belge Durumunu Güncelle</h3><button type="button" onclick="closeModal()" class="text-slate-400"><i class="fa-solid fa-xmark"></i></button></div><form onsubmit="saveCekSenetStatus(event,'${item.id}')" class="space-y-4 p-5 text-xs"><p class="text-slate-600">${escapeHtml(item.documentNo)} numaralı ${item.instrumentType === 'CEK' ? 'çek' : 'senet'} için durumu seçin. Tahsilat ve ödeme işlemleri hesap hareketi oluşturduğu için ayrı düğmeden yapılır.</p><select id="csNextStatus" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2">${allowed.map(status => `<option value="${status}" ${status === item.status ? 'selected' : ''}>${getCekSenetStatusLabel(status)}</option>`).join('')}</select><div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="rounded-xl bg-slate-100 px-4 py-2">İptal</button><button type="submit" class="rounded-xl bg-indigo-600 px-4 py-2 font-semibold text-white">Durumu Kaydet</button></div></form>`);
+        }
+
+        async function saveCekSenetStatus(event, id) {
+            event.preventDefault();
+            const item = appState.cekSenetler.find(row => row.id === id);
+            if (!item || item.transactionId || currentUserRole === 'viewer') return;
+            item.status = document.getElementById('csNextStatus').value;
+            closeModal();
+            await commitStateChange('Çek / senet durumu güncellendi.');
+        }
+
+        async function deleteCekSenet(id) {
+            const item = appState.cekSenetler.find(row => row.id === id);
+            if (!item || item.transactionId || currentUserRole === 'viewer') { showToast('Tahsil edilmiş veya ödenmiş belge silinemez.', 'warning'); return; }
+            if (!await confirmAction('Çek / Senet Kaydını Sil', `“${item.documentNo}” numaralı kaydı silmek istiyor musunuz?`, 'Bu işlem geri alınamaz.')) return;
+            appState.cekSenetler = appState.cekSenetler.filter(row => row.id !== id);
+            await commitStateChange('Çek / senet kaydı silindi.');
+        }
+
+        function openCekSenetSettlement(id) {
+            const item = appState.cekSenetler.find(row => row.id === id);
+            if (!item || item.transactionId || currentUserRole === 'viewer') return;
+            if (!appState.kasalar.length && !appState.bankalar.length) { showToast('İşlemi tamamlamak için önce kasa veya banka hesabı ekleyin.', 'warning'); return; }
+            const accountOptions = [...getActiveKasalar().map(account => ({ type: 'KASA', id: account.id, name: `Kasa · ${account.name}`, currency: account.currency || 'TRY' })), ...getActiveBankalar().map(account => ({ type: 'BANKA', id: account.id, name: `Banka · ${account.bankName}`, currency: account.currency || 'TRY' }))];
+            openModal(`<div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between"><div><h3 class="text-sm font-bold">${item.direction === 'ALINAN' ? 'Çek / Senet Tahsilatı' : 'Çek / Senet Ödemesi'}</h3><p class="mt-1 text-[11px] text-slate-500">${escapeHtml(item.documentNo)} · ${formatMoney(item.amount, item.currency)}</p></div><button type="button" onclick="closeModal()" class="text-slate-400"><i class="fa-solid fa-xmark"></i></button></div><form onsubmit="settleCekSenet(event,'${item.id}')" class="space-y-4 p-5 text-xs"><label class="block font-semibold text-slate-700">${item.direction === 'ALINAN' ? 'Paranın yatırıldığı hesap' : 'Ödemenin yapıldığı hesap'}<select id="csSettlementAccount" required class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2">${accountOptions.map(account => `<option value="${account.type}:${account.id}">${escapeHtml(account.name)} (${account.currency})</option>`).join('')}</select></label><label class="block font-semibold text-slate-700">İşlem tarihi<input id="csSettlementDate" type="date" required value="${escapeHtml(getRelativeDate(0))}" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2"></label><p class="rounded-lg bg-amber-50 p-3 text-[11px] text-amber-900">Onaylandığında belge ${item.direction === 'ALINAN' ? 'gelir/tahsilat' : 'gider/ödeme'} olarak deftere eklenir ve seçilen hesap bakiyesi güncellenir.</p><div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="rounded-xl bg-slate-100 px-4 py-2">İptal</button><button type="submit" class="rounded-xl bg-indigo-600 px-4 py-2 font-semibold text-white">${item.direction === 'ALINAN' ? 'Tahsilatı Kaydet' : 'Ödemeyi Kaydet'}</button></div></form>`);
+        }
+
+        async function settleCekSenet(event, id) {
+            event.preventDefault();
+            const item = appState.cekSenetler.find(row => row.id === id);
+            if (!item || item.transactionId || currentUserRole === 'viewer') return;
+            const [channelType, channelId] = document.getElementById('csSettlementAccount').value.split(':');
+            const account = channelType === 'KASA' ? appState.kasalar.find(row => row.id === channelId) : appState.bankalar.find(row => row.id === channelId);
+            if (!account) { showToast('Seçilen hesap bulunamadı.', 'warning'); return; }
+            if (account.isActive === false) { showToast('Tahsilat veya ödeme için etkin hesap seçin.', 'warning'); return; }
+            const sourceRate = item.currency === 'TRY' ? 1 : Number(appState.rates[item.currency]) || 0;
+            const targetRate = account.currency === 'TRY' ? 1 : Number(appState.rates[account.currency]) || 0;
+            if (sourceRate <= 0 || targetRate <= 0) { showToast('Çek/senet veya hesap para biriminin kuru tanımlı değil.', 'warning'); return; }
+            const amountTRY = Number((Number(item.amount) * sourceRate).toFixed(2));
+            const nativeAmount = amountTRY / targetRate;
+            const isIncoming = item.direction === 'ALINAN';
+            const movementType = isIncoming ? 'TAHSILAT' : 'ODEME';
+            const effectType = isIncoming ? 'GELIR' : 'GIDER';
+            const tx = { id: generateId('hrk'), date: document.getElementById('csSettlementDate').value || getRelativeDate(0), module: 'CEK_SENET', type: movementType, category: `${item.instrumentType === 'CEK' ? 'Çek' : 'Senet'} ${isIncoming ? 'Tahsilatı' : 'Ödemesi'}`, description: `${item.documentNo}${item.party ? ` · ${item.party}` : ''}`, documentNo: item.documentNo, reference: item.bank || '', amount: amountTRY, currency: 'TRY', channelType, channelId, channelAmount: nativeAmount, cariId: '', personelId: '', cekSenetId: item.id, cekSenetCurrency: item.currency, cekSenetAmount: Number(item.amount) || 0 };
+            if (account.currency !== 'TRY') {
+                tx.stockAction = isIncoming ? 'ALIS' : 'SATIS';
+                tx.stockCurrency = account.currency;
+                tx.stockQuantity = nativeAmount;
+                tx.stockUnitPriceTRY = nativeAmount > 0 ? Number((amountTRY / nativeAmount).toFixed(4)) : 0;
+                tx.stockKasaId = channelType === 'KASA' ? account.id : '';
+                tx.stockBankaId = channelType === 'BANKA' ? account.id : '';
+                if (isIncoming) tx.stockCostTRY = amountTRY;
+                else tx.stockCostRemovedTRY = Number(Math.min(Number(account.stockCostTRY) || 0, Number(account.balance) > 0 ? (Number(account.stockCostTRY) || 0) * nativeAmount / Number(account.balance) : 0).toFixed(2));
+            }
+            applyIncomeExpenseChannelEffect(channelType, channelId, effectType, amountTRY, false, nativeAmount);
+            if (tx.stockAction === 'ALIS') account.stockCostTRY = Number(((Number(account.stockCostTRY) || 0) + amountTRY).toFixed(2));
+            if (tx.stockAction === 'SATIS') account.stockCostTRY = Math.max(0, Number(((Number(account.stockCostTRY) || 0) - tx.stockCostRemovedTRY).toFixed(2)));
+            appState.hareketler.push(tx);
+            Object.assign(item, { status: isIncoming ? 'TAHSIL_EDILDI' : 'ODENDI', settlementDate: tx.date, channelType, channelId, transactionId: tx.id });
+            closeModal();
+            await commitStateChange(isIncoming ? 'Çek / senet tahsilatı hesaba işlendi.' : 'Çek / senet ödemesi hesaba işlendi.');
+        }
+
+        function exportCekSenetExcel() {
+            const rows = appState.cekSenetler.filter(item => {
+                const query = String(cekSenetFilter.query || '').trim().toLocaleLowerCase('tr-TR');
+                const text = [item.instrumentType, item.direction, item.documentNo, item.party, item.bank, item.branch, item.notes, getCekSenetStatusLabel(item.status)].join(' ').toLocaleLowerCase('tr-TR');
+                return (!query || text.includes(query)) && (cekSenetFilter.instrumentType === 'ALL' || item.instrumentType === cekSenetFilter.instrumentType) && (cekSenetFilter.direction === 'ALL' || item.direction === cekSenetFilter.direction) && (cekSenetFilter.status === 'ALL' || item.status === cekSenetFilter.status) && (!cekSenetFilter.startDate || !item.dueDate || item.dueDate >= cekSenetFilter.startDate) && (!cekSenetFilter.endDate || !item.dueDate || item.dueDate <= cekSenetFilter.endDate);
+            }).map(item => ({ Belge: item.instrumentType === 'CEK' ? 'Çek' : 'Senet', Yön: item.direction === 'ALINAN' ? 'Alınan' : 'Verilen', Belge_No: item.documentNo, Cari: item.party, Banka: item.bank, Sube: item.branch, Duzenleme_Tarihi: formatDate(item.issueDate), Vade_Tarihi: formatDate(item.dueDate), Tutar: Number(item.amount) || 0, Para_Birimi: item.currency || 'TRY', Durum: getCekSenetStatusLabel(item.status), Sonuc_Tarihi: formatDate(item.settlementDate), Aciklama: item.notes || '' }));
+            if (!rows.length) { showToast('Aktarılacak çek veya senet kaydı bulunamadı.', 'warning'); return; }
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(rows), 'Cek_Senet');
+            XLSX.writeFile(workbook, `ProFinans_Cek_Senet_${getRelativeDate(0)}.xlsx`);
+            showToast(`${rows.length} çek/senet kaydı Excel’e aktarıldı.`, 'success');
+        }
+
         function renderCariler(container, mode = 'ALL') {
             const q = filterState.cariQuery.trim().toLowerCase();
             const searchAllRecords = q.length > 0;
@@ -5388,7 +5808,7 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
                 : activeMode === 'BORC'
                 ? appState.categories.expense
                 : [...appState.categories.income, ...appState.categories.expense, ...modeRecords.map(c => c.category).filter(Boolean)];
-            const categories = Array.from(new Set(categoryOptions)).sort((a, b) => a.localeCompare(b, 'tr'));
+            const categories = getLeafCategoryFilterOptions(categoryOptions).sort((a, b) => a.localeCompare(b, 'tr'));
             const groups = Array.from(new Set(modeRecords.map(c => c.group).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'tr'));
             if (filterState.cariYear !== 'ALL' && !years.includes(filterState.cariYear)) filterState.cariYear = 'ALL';
             if (filterState.cariCategory !== 'ALL' && !categories.includes(filterState.cariCategory)) filterState.cariCategory = 'ALL';
@@ -5498,7 +5918,7 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
                                         <tr class="hover:bg-slate-50/80 transition-colors">
                                             
                                             <td class="py-2 px-1.5 align-top">${summary.year}</td>
-                                            <td class="py-2 px-1.5 align-top break-words">${escapeHtml(summary.category)}</td>
+                                            <td class="py-2 px-1.5 align-top break-words">${renderCariCategoryBadge(summary.category)}</td>
                                             <td class="py-2 px-1.5 align-top break-words font-bold text-slate-900">${escapeHtml(c.title)}</td>
                                             <td class="py-2 px-1.5 align-top break-words">${escapeHtml(c.kiminAdina || c.contactPerson || '—')}</td>
                                             <td class="py-2 px-1.5 align-top break-words">${escapeHtml(c.phone || '—')}</td>
@@ -5874,10 +6294,10 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
                         <label class="block font-semibold text-slate-700 mb-1">Kasa / Banka Hesabı *</label>
                         <select id="ctxChannel" onchange="toggleCariStockFields()" class="w-full border border-slate-300 rounded-xl px-3 py-2 bg-white outline-none focus:ring-2 focus:ring-amber-500">
                             <optgroup label="Kasalar">
-                                ${appState.kasalar.map(k => `<option value="KASA:${k.id}">${escapeHtml(k.name)} (${k.currency})</option>`).join('')}
+                                ${getActiveKasalar().map(k => `<option value="KASA:${k.id}">${escapeHtml(k.name)} (${k.currency})</option>`).join('')}
                             </optgroup>
                             <optgroup label="Bankalar">
-                                ${appState.bankalar.map(b => `<option value="BANKA:${b.id}">${escapeHtml(b.bankName)} (${b.currency})</option>`).join('')}
+                                ${getActiveBankalar().map(b => `<option value="BANKA:${b.id}">${escapeHtml(b.bankName)} (${b.currency})</option>`).join('')}
                             </optgroup>
                         </select>
                     </div>
@@ -5961,6 +6381,7 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
                 channelId = chId;
                 channelAccount = chType === 'KASA' ? appState.kasalar.find(x => x.id === chId) : appState.bankalar.find(x => x.id === chId);
                 if (!channelAccount) return;
+                if (channelAccount.isActive === false) { showToast('Pasif hesaba yeni tahsilat veya ödeme eklenemez. Önce hesabı etkinleştirin.', 'warning'); return; }
                 if (['USD', 'EUR', 'ALTIN'].includes(channelAccount.currency || 'TRY')) {
                     stockQuantity = Number(document.getElementById('ctxStockQty').value) || 0;
                     if (stockQuantity <= 0) { showToast('Döviz/altın stok miktarını girin.', 'warning'); return; }
@@ -7202,10 +7623,10 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
                         <label class="block font-semibold text-slate-700 mb-1">Ödeme Kanalı (Kasa / Banka) *</label>
                         <select id="ptxChannel" class="w-full border border-slate-300 rounded-xl px-3 py-2 bg-white outline-none focus:ring-2 focus:ring-purple-500">
                             <optgroup label="Kasalar">
-                                ${appState.kasalar.map(k => `<option value="KASA:${k.id}">${escapeHtml(k.name)} (${k.currency})</option>`).join('')}
+                                ${getActiveKasalar().map(k => `<option value="KASA:${k.id}">${escapeHtml(k.name)} (${k.currency})</option>`).join('')}
                             </optgroup>
                             <optgroup label="Bankalar">
-                                ${appState.bankalar.map(b => `<option value="BANKA:${b.id}">${escapeHtml(b.bankName)} (${b.currency})</option>`).join('')}
+                                ${getActiveBankalar().map(b => `<option value="BANKA:${b.id}">${escapeHtml(b.bankName)} (${b.currency})</option>`).join('')}
                             </optgroup>
                         </select>
                     </div>
@@ -7286,6 +7707,7 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
                 channelType = chType;
                 channelId = chId;
                 const selectedAccount = chType === 'KASA' ? appState.kasalar.find(x => x.id === chId) : appState.bankalar.find(x => x.id === chId);
+                if (selectedAccount && selectedAccount.isActive === false) { showToast('Pasif hesaba personel ödemesi yapılamaz. Önce hesabı etkinleştirin.', 'warning'); return; }
                 const rate = selectedAccount && selectedAccount.currency !== 'TRY' ? Number(appState.rates[selectedAccount.currency]) : 1;
                 if (!selectedAccount || !Number.isFinite(rate) || rate <= 0) {
                     showToast('Ödeme kanalı bulunamadı veya geçerli döviz/gram kuru girilmemiş.', 'warning');
@@ -7637,6 +8059,7 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
         function isReceiptEligible(tx) {
             return (tx.module === 'GELIR_GIDER' && ['GELIR', 'GIDER'].includes(tx.type)) ||
                 (tx.module === 'CARI' && ['TAHSILAT', 'ODEME'].includes(tx.type)) ||
+                (tx.module === 'CEK_SENET' && ['TAHSILAT', 'ODEME'].includes(tx.type)) ||
                 (tx.module === 'PERSONEL' && ['MAAS_ODEME', 'AVANS'].includes(tx.type));
         }
 
@@ -7752,7 +8175,7 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
                 if (tx.module === 'KASA') direction = ['GIRIS', 'ALIS'].includes(tx.type) ? 1 : ['CIKIS', 'SATIS'].includes(tx.type) ? -1 : 0;
                 else if (tx.module === 'BANKA') direction = tx.type === 'GIRIS' ? 1 : tx.type === 'CIKIS' ? -1 : 0;
                 else if (tx.module === 'GELIR_GIDER') direction = tx.type === 'GELIR' ? 1 : tx.type === 'GIDER' ? -1 : 0;
-                else if (tx.module === 'CARI') direction = tx.type === 'TAHSILAT' ? 1 : tx.type === 'ODEME' ? -1 : 0;
+                else if (tx.module === 'CARI' || tx.module === 'CEK_SENET') direction = tx.type === 'TAHSILAT' ? 1 : tx.type === 'ODEME' ? -1 : 0;
                 else if (tx.module === 'PERSONEL' && ['MAAS_ODEME', 'AVANS'].includes(tx.type)) direction = -1;
                 if (!direction) return;
                 const account = accounts.get(`${tx.channelType}:${tx.channelId}`);
@@ -8320,6 +8743,195 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
             window.setTimeout(()=>{printArea.innerHTML='';},1000);
         }
 
+
+        const taskNoteColorClasses = {
+            blue: 'border-2 border-l-4 border-blue-300 border-l-blue-600 bg-blue-50',
+            emerald: 'border-2 border-l-4 border-emerald-300 border-l-emerald-600 bg-emerald-50',
+            amber: 'border-2 border-l-4 border-amber-300 border-l-amber-500 bg-amber-50',
+            rose: 'border-2 border-l-4 border-rose-300 border-l-rose-600 bg-rose-50',
+            violet: 'border-2 border-l-4 border-violet-300 border-l-violet-600 bg-violet-50',
+            sky: 'border-2 border-l-4 border-sky-300 border-l-sky-600 bg-sky-50',
+            slate: 'border-2 border-l-4 border-slate-300 border-l-slate-500 bg-slate-50'
+        };
+        function getTaskNoteColorClass(color) {
+            return taskNoteColorClasses[color] || taskNoteColorClasses.blue;
+        }
+        function renderTaskNoteColorOptions(selected = 'blue') {
+            return [['blue','Mavi'],['emerald','Yeşil'],['amber','Sarı'],['rose','Kırmızı'],['violet','Mor'],['sky','Açık Mavi'],['slate','Gri']]
+                .map(([value,label]) => `<option value="${value}" ${selected === value ? 'selected' : ''}>${label}</option>`).join('');
+        }
+
+        function openTaskModal(taskId = '') {
+            if (currentUserRole === 'viewer') return;
+            const task = (appState.gorevler || []).find(item => item.id === taskId) || null;
+            openModal(`<div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between"><div><h3 class="text-sm font-bold text-slate-900">${task ? 'Görevi Düzenle' : 'Yeni Görev'}</h3><p class="mt-1 text-xs text-slate-500">Görev başlığını, son tarihi ve önceliği kaydedin.</p></div><button type="button" onclick="closeModal()" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark"></i></button></div><form onsubmit="saveTask(event,'${escapeHtml(taskId)}')" class="space-y-4 p-5 text-xs"><label class="block font-semibold text-slate-700">Görev başlığı *<input id="taskTitle" required maxlength="160" value="${escapeHtml(task?.title || '')}" placeholder="Örn. Fatura ödemesini kontrol et" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2.5"></label><label class="block font-semibold text-slate-700">Açıklama<textarea id="taskDescription" rows="4" maxlength="4000" placeholder="Görevle ilgili ayrıntılar..." class="mt-1 w-full resize-y rounded-xl border border-slate-300 px-3 py-2.5">${escapeHtml(task?.description || '')}</textarea></label><div class="grid grid-cols-1 sm:grid-cols-2 gap-3"><label class="block font-semibold text-slate-700">Son tarih<input id="taskDueDate" type="date" value="${escapeHtml(task?.dueDate || '')}" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2.5"></label><label class="block font-semibold text-slate-700">Öncelik<select id="taskPriority" class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5"><option value="DUSUK" ${task?.priority === 'DUSUK' ? 'selected' : ''}>Düşük</option><option value="NORMAL" ${!task || task.priority === 'NORMAL' ? 'selected' : ''}>Normal</option><option value="YUKSEK" ${task?.priority === 'YUKSEK' ? 'selected' : ''}>Yüksek</option></select></label><label class="block font-semibold text-slate-700">Görev rengi<select id="taskColor" class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5">${renderTaskNoteColorOptions(task?.color || 'blue')}</select></label></div><div class="flex justify-end gap-2 pt-1"><button type="button" onclick="closeModal()" class="rounded-xl bg-slate-100 px-4 py-2.5 font-semibold text-slate-700">İptal</button><button type="submit" class="rounded-xl bg-indigo-600 px-4 py-2.5 font-semibold text-white">${task ? 'Değişiklikleri Kaydet' : 'Görevi Kaydet'}</button></div></form>`);
+        }
+
+        async function saveTask(event, taskId = '') {
+            event.preventDefault();
+            if (currentUserRole === 'viewer') return;
+            const title = document.getElementById('taskTitle').value.trim();
+            if (!title) return;
+            const tasks = appState.gorevler || (appState.gorevler = []);
+            const existing = tasks.find(item => item.id === taskId);
+            const record = { title, description: document.getElementById('taskDescription').value.trim(), dueDate: document.getElementById('taskDueDate').value, priority: document.getElementById('taskPriority').value, color: document.getElementById('taskColor').value, status: existing?.status || 'BEKLIYOR', createdAt: existing?.createdAt || new Date().toISOString(), completedAt: existing?.completedAt || '' };
+            if (existing) Object.assign(existing, record, { updatedAt: new Date().toISOString() });
+            else tasks.unshift({ id: generateId('task'), ...record, updatedAt: record.createdAt });
+            closeModal();
+            await commitStateChange(existing ? 'Görev güncellendi.' : 'Görev kaydedildi.');
+        }
+
+        async function toggleTaskStatus(taskId) {
+            if (currentUserRole === 'viewer') return;
+            const task = (appState.gorevler || []).find(item => item.id === taskId);
+            if (!task) return;
+            task.status = task.status === 'TAMAMLANDI' ? 'BEKLIYOR' : 'TAMAMLANDI';
+            task.completedAt = task.status === 'TAMAMLANDI' ? new Date().toISOString() : '';
+            task.updatedAt = new Date().toISOString();
+            await commitStateChange(task.status === 'TAMAMLANDI' ? 'Görev tamamlandı.' : 'Görev yeniden yapılacaklara alındı.');
+        }
+
+        async function deleteTask(taskId) {
+            if (currentUserRole === 'viewer') return;
+            const task = (appState.gorevler || []).find(item => item.id === taskId);
+            if (!task || !await confirmAction('Görevi Sil', `“${task.title}” görevi silinsin mi?`, 'Bu işlem geri alınamaz.')) return;
+            appState.gorevler = appState.gorevler.filter(item => item.id !== taskId);
+            await commitStateChange('Görev silindi.');
+        }
+
+        function renderTaskList(container) {
+            const tasks = appState.gorevler || (appState.gorevler = []);
+            const query = taskListQuery.trim().toLocaleLowerCase('tr-TR');
+            const filtered = tasks.filter(task => (taskListFilter === 'ALL' || task.status === taskListFilter) && (!query || `${task.title} ${task.description}`.toLocaleLowerCase('tr-TR').includes(query))).sort((a, b) => (a.status === 'TAMAMLANDI') - (b.status === 'TAMAMLANDI') || String(a.dueDate || '9999').localeCompare(String(b.dueDate || '9999')) || String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+            const today = getRelativeDate();
+            const pending = tasks.filter(task => task.status !== 'TAMAMLANDI').length;
+            const overdue = tasks.filter(task => task.status !== 'TAMAMLANDI' && task.dueDate && task.dueDate < today).length;
+            container.innerHTML = `<div class="space-y-4"><div class="grid grid-cols-1 sm:grid-cols-3 gap-3"><div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"><div class="text-[10px] font-bold uppercase tracking-wide text-slate-500">Toplam görev</div><div class="mt-1 text-2xl font-extrabold text-slate-900">${tasks.length}</div></div><div class="rounded-2xl border border-indigo-100 bg-indigo-50/70 p-4"><div class="text-[10px] font-bold uppercase tracking-wide text-indigo-600">Yapılacak</div><div class="mt-1 text-2xl font-extrabold text-indigo-800">${pending}</div></div><div class="rounded-2xl border border-rose-100 bg-rose-50/70 p-4"><div class="text-[10px] font-bold uppercase tracking-wide text-rose-600">Süresi geçen</div><div class="mt-1 text-2xl font-extrabold text-rose-800">${overdue}</div></div></div><section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"><div class="flex flex-col gap-3 border-b border-slate-100 p-4 sm:flex-row sm:items-center sm:justify-between"><div><h2 class="text-sm font-bold text-slate-900">Görev listesi</h2><p class="mt-1 text-xs text-slate-500">${filtered.length} görev gösteriliyor</p></div>${currentUserRole !== 'viewer' ? '<button onclick="openTaskModal()" class="rounded-xl bg-indigo-600 px-3.5 py-2.5 text-xs font-semibold text-white hover:bg-indigo-700"><i class="fa-solid fa-plus mr-1.5"></i>Yeni Görev</button>' : ''}</div><div class="flex flex-col gap-2 border-b border-slate-100 p-4 sm:flex-row"><input type="search" value="${escapeHtml(taskListQuery)}" oninput="taskListQuery=this.value;renderCurrentModulePreservingSearch(this)" placeholder="Görevlerde ara..." class="min-w-0 flex-1 rounded-xl border border-slate-300 px-3 py-2 text-xs"><select onchange="taskListFilter=this.value;renderCurrentModule()" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"><option value="ALL" ${taskListFilter === 'ALL' ? 'selected' : ''}>Tüm görevler</option><option value="BEKLIYOR" ${taskListFilter === 'BEKLIYOR' ? 'selected' : ''}>Yapılacak</option><option value="TAMAMLANDI" ${taskListFilter === 'TAMAMLANDI' ? 'selected' : ''}>Tamamlandı</option></select></div><div class="grid grid-cols-1 gap-3 p-4 md:grid-cols-2">${filtered.length ? filtered.map(task => { const done = task.status === 'TAMAMLANDI'; const late = !done && task.dueDate && task.dueDate < today; const priority = task.priority === 'YUKSEK' ? 'bg-rose-100 text-rose-800' : task.priority === 'DUSUK' ? 'bg-slate-200 text-slate-700' : 'bg-amber-100 text-amber-800'; return `<article class="flex min-h-40 flex-col gap-3 rounded-2xl p-4 shadow-sm ${getTaskNoteColorClass(task.color)} ${done ? 'opacity-75' : ''}"><button type="button" onclick="toggleTaskStatus('${task.id}')" ${currentUserRole === 'viewer' ? 'disabled' : ''} class="inline-flex min-w-32 shrink-0 items-center justify-center gap-2 self-start rounded-lg px-3 py-2 text-[11px] font-semibold transition ${done ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100' : 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100'} disabled:cursor-not-allowed disabled:opacity-50" title="${done ? 'Görevi yeniden yapılacaklara al' : 'Görevi tamamlandı olarak işaretle'}"><i class="fa-solid ${done ? 'fa-rotate-left' : 'fa-check'}"></i>${done ? 'Yeniden Aç' : 'Tamamlandı'}</button><div class="min-w-0 flex-1"><div class="flex flex-wrap items-center gap-2"><h3 class="text-sm font-bold ${done ? 'text-slate-400 line-through' : 'text-slate-900'}">${escapeHtml(task.title)}</h3><span class="rounded-full px-2 py-0.5 text-[10px] font-bold ${priority}">${task.priority === 'YUKSEK' ? 'Yüksek' : task.priority === 'DUSUK' ? 'Düşük' : 'Normal'} öncelik</span><span class="rounded-full px-2 py-0.5 text-[10px] font-bold ${done ? 'bg-emerald-50 text-emerald-700' : 'bg-indigo-50 text-indigo-700'}">${done ? 'Tamamlandı' : 'Yapılacak'}</span></div>${task.description ? `<p class="mt-1.5 whitespace-pre-wrap break-words text-xs leading-relaxed text-slate-600">${escapeHtml(task.description)}</p>` : ''}<div class="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[10px] ${late ? 'font-semibold text-rose-600' : 'text-slate-500'}"><span><i class="fa-regular fa-calendar mr-1"></i>${task.dueDate ? `${late ? 'Süresi geçti · ' : 'Son tarih · '}${formatDate(task.dueDate)}` : 'Son tarih yok'}</span></div></div>${currentUserRole !== 'viewer' ? `<div class="flex shrink-0 gap-1"><button onclick="openTaskModal('${task.id}')" class="rounded-lg p-2 text-slate-400 hover:bg-indigo-50 hover:text-indigo-600" title="Düzenle"><i class="fa-solid fa-pen"></i></button><button onclick="deleteTask('${task.id}')" class="rounded-lg p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-600" title="Sil"><i class="fa-solid fa-trash"></i></button></div>` : ''}</article>`; }).join('') : '<div class="p-10 text-center text-xs text-slate-400">Bu filtrede görev bulunamadı.</div>'}</div></section></div>`;
+        }
+
+        function openNoteModal(noteId = '') {
+            if (currentUserRole === 'viewer') return;
+            const note = (appState.notlar || []).find(item => item.id === noteId) || null;
+            openModal(`<div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between"><div><h3 class="text-sm font-bold text-slate-900">${note ? 'Notu Düzenle' : 'Yeni Not'}</h3><p class="mt-1 text-xs text-slate-500">Notlarınız bu cihazda ve bağlı Excel dosyasında saklanır.</p></div><button type="button" onclick="closeModal()" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark"></i></button></div><form onsubmit="saveNote(event,'${escapeHtml(noteId)}')" class="space-y-4 p-5 text-xs"><label class="block font-semibold text-slate-700">Not başlığı *<input id="noteTitle" required maxlength="160" value="${escapeHtml(note?.title || '')}" placeholder="Not başlığı" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2.5"></label><label class="block font-semibold text-slate-700">Not *<textarea id="noteContent" required rows="10" maxlength="20000" placeholder="Notunuzu buraya yazın..." class="mt-1 w-full resize-y rounded-xl border border-slate-300 px-3 py-2.5">${escapeHtml(note?.content || '')}</textarea></label><label class="block font-semibold text-slate-700">Not rengi<select id="noteColor" class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5">${renderTaskNoteColorOptions(note?.color || 'amber')}</select></label><div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="rounded-xl bg-slate-100 px-4 py-2.5 font-semibold text-slate-700">İptal</button><button type="submit" class="rounded-xl bg-indigo-600 px-4 py-2.5 font-semibold text-white">${note ? 'Değişiklikleri Kaydet' : 'Notu Kaydet'}</button></div></form>`);
+        }
+
+        async function saveNote(event, noteId = '') {
+            event.preventDefault();
+            if (currentUserRole === 'viewer') return;
+            const title = document.getElementById('noteTitle').value.trim();
+            const content = document.getElementById('noteContent').value.trim();
+            if (!title || !content) return;
+            const notes = appState.notlar || (appState.notlar = []);
+            const existing = notes.find(item => item.id === noteId);
+            const now = new Date().toISOString();
+            const color = document.getElementById('noteColor').value;
+            if (existing) Object.assign(existing, { title, content, color, updatedAt: now });
+            else notes.unshift({ id: generateId('note'), title, content, color, createdAt: now, updatedAt: now });
+            closeModal();
+            await commitStateChange(existing ? 'Not güncellendi.' : 'Not kaydedildi.');
+        }
+
+        async function deleteNote(noteId) {
+            if (currentUserRole === 'viewer') return;
+            const note = (appState.notlar || []).find(item => item.id === noteId);
+            if (!note || !await confirmAction('Notu Sil', `“${note.title}” notu silinsin mi?`, 'Bu işlem geri alınamaz.')) return;
+            appState.notlar = appState.notlar.filter(item => item.id !== noteId);
+            await commitStateChange('Not silindi.');
+        }
+
+        function renderNotes(container) {
+            const notes = appState.notlar || (appState.notlar = []);
+            const query = notesListQuery.trim().toLocaleLowerCase('tr-TR');
+            const filtered = notes.filter(note => !query || `${note.title} ${note.content}`.toLocaleLowerCase('tr-TR').includes(query)).sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
+            container.innerHTML = `<div class="space-y-4"><section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"><div class="flex flex-col gap-3 border-b border-slate-100 p-4 sm:flex-row sm:items-center sm:justify-between"><div><h2 class="text-sm font-bold text-slate-900">Not defteri</h2><p class="mt-1 text-xs text-slate-500">${filtered.length} / ${notes.length} not</p></div>${currentUserRole !== 'viewer' ? '<button onclick="openNoteModal()" class="rounded-xl bg-indigo-600 px-3.5 py-2.5 text-xs font-semibold text-white hover:bg-indigo-700"><i class="fa-solid fa-plus mr-1.5"></i>Yeni Not</button>' : ''}</div><div class="border-b border-slate-100 p-4"><input type="search" value="${escapeHtml(notesListQuery)}" oninput="notesListQuery=this.value;renderCurrentModulePreservingSearch(this)" placeholder="Notlarda ara..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"></div><div class="grid grid-cols-1 gap-3 p-4 md:grid-cols-2 xl:grid-cols-3">${filtered.length ? filtered.map(note => `<article class="flex min-h-48 flex-col rounded-2xl p-4 shadow-sm ${getTaskNoteColorClass(note.color || 'amber')}"><div class="flex items-start justify-between gap-3"><div class="min-w-0"><h3 class="break-words text-sm font-bold text-slate-900">${escapeHtml(note.title)}</h3><p class="mt-1 text-[10px] text-slate-500">Güncellendi: ${formatDate(note.updatedAt || note.createdAt)}</p></div>${currentUserRole !== 'viewer' ? `<div class="flex shrink-0 gap-1"><button onclick="openNoteModal('${note.id}')" class="rounded-lg p-2 text-slate-400 hover:bg-white hover:text-indigo-600" title="Düzenle"><i class="fa-solid fa-pen"></i></button><button onclick="deleteNote('${note.id}')" class="rounded-lg p-2 text-slate-400 hover:bg-white hover:text-rose-600" title="Sil"><i class="fa-solid fa-trash"></i></button></div>` : ''}</div><p class="mt-3 flex-1 whitespace-pre-wrap break-words text-xs leading-relaxed text-slate-700">${escapeHtml(note.content)}</p></article>`).join('') : '<div class="col-span-full rounded-2xl border border-dashed border-slate-300 p-10 text-center text-xs text-slate-400">Henüz not yok. İlk notunuzu ekleyebilirsiniz.</div>'}</div></section></div>`;
+        }
+
+
+        function getReportInstrumentRows(instrumentType) {
+            const rows = (Array.isArray(appState.cekSenetler) ? appState.cekSenetler : [])
+                .filter(item => item.instrumentType === instrumentType)
+                .filter(item => {
+                    const date = dashboardDateKey(item.dueDate || item.issueDate);
+                    return date && (!reportFilter.startDate || date >= reportFilter.startDate) && (!reportFilter.endDate || date <= reportFilter.endDate);
+                })
+                .sort((a, b) => String(a.dueDate || '').localeCompare(String(b.dueDate || '')) || String(a.documentNo || '').localeCompare(String(b.documentNo || ''), 'tr'));
+            return rows;
+        }
+
+        function renderReportInstrumentTab(instrumentType) {
+            const isCheck = instrumentType === 'CEK';
+            const title = isCheck ? 'Çek Raporu' : 'Senet Raporu';
+            const panelId = isCheck ? 'reportChecksPanel' : 'reportNotesPanel';
+            const rows = getReportInstrumentRows(instrumentType);
+            const total = rows.reduce((sum, item) => sum + convertToTRY(Number(item.amount) || 0, item.currency || 'TRY'), 0);
+            const pendingRows = rows.filter(item => item.direction === 'ALINAN'
+                ? ['PORTFOYDE', 'BANKAYA_VERILDI'].includes(item.status)
+                : item.status === 'VERILMEYI_BEKLIYOR');
+            const pendingTotal = pendingRows.reduce((sum, item) => sum + convertToTRY(Number(item.amount) || 0, item.currency || 'TRY'), 0);
+            const headers = ['Vade Tarihi', 'Yön', 'Belge No', 'Cari', 'Banka / Şube', 'Tutar (TL)', 'Durum', 'Açıklama'];
+            return `<div id="${panelId}" data-report-tab-panel class="space-y-4" ${reportSectionTab === (isCheck ? 'checks' : 'notes') ? '' : 'hidden'}>
+                <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    <div class="rounded-xl border border-indigo-100 bg-indigo-50 p-4"><div class="text-[10px] font-semibold text-indigo-700">Belge Sayısı</div><div class="mt-1 text-lg font-bold text-indigo-900">${rows.length}</div></div>
+                    <div class="rounded-xl border border-slate-200 bg-white p-4"><div class="text-[10px] font-semibold text-slate-500">Toplam Tutar</div><div class="mt-1 text-lg font-bold text-slate-900">${formatMoney(total,'TRY')}</div></div>
+                    <div class="rounded-xl border border-amber-100 bg-amber-50 p-4"><div class="text-[10px] font-semibold text-amber-700">Bekleyen Tutar</div><div class="mt-1 text-lg font-bold text-amber-900">${formatMoney(pendingTotal,'TRY')}</div></div>
+                </div>
+                <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+                    <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                        <div><h3 class="text-sm font-bold">${title}</h3><p class="mt-1 text-[11px] text-slate-500">Vade tarihine göre filtrelenmiş çek/senet kayıtları · Tutarlar TL karşılığıdır.</p></div>
+                        <span class="text-xs text-slate-500">${rows.length} kayıt</span>
+                    </div>
+                    <div class="overflow-x-auto"><table class="w-full min-w-[950px] text-left text-xs">
+                        <thead class="bg-slate-50 text-[10px] uppercase text-slate-500"><tr>${headers.map(h=>`<th class="px-4 py-3 ${h==='Tutar (TL)'?'text-right':''}">${h}</th>`).join('')}</tr></thead>
+                        <tbody class="divide-y divide-slate-100">${rows.length ? rows.map(item => `<tr>
+                            <td class="px-4 py-3 whitespace-nowrap">${escapeHtml(formatDate(item.dueDate || item.issueDate))}</td>
+                            <td class="px-4 py-3">${item.direction === 'ALINAN' ? 'Alınan' : 'Verilen'}</td>
+                            <td class="px-4 py-3 font-semibold">${escapeHtml(item.documentNo || '—')}</td>
+                            <td class="px-4 py-3">${escapeHtml(item.party || '—')}</td>
+                            <td class="px-4 py-3">${escapeHtml([item.bank,item.branch].filter(Boolean).join(' / ') || '—')}</td>
+                            <td class="px-4 py-3 text-right font-semibold">${formatMoney(convertToTRY(Number(item.amount)||0,item.currency||'TRY'),'TRY')}</td>
+                            <td class="px-4 py-3">${escapeHtml(getCekSenetStatusLabel(item.status))}</td>
+                            <td class="px-4 py-3">${escapeHtml(item.notes || '—')}</td>
+                        </tr>`).join('') : `<tr><td colspan="${headers.length}" class="px-4 py-10 text-center text-slate-400">Seçili tarih aralığında ${isCheck?'çek':'senet'} kaydı bulunamadı.</td></tr>`}</tbody>
+                    </table></div>
+                </section>
+            </div>`;
+        }
+
+        function renderReportReceivablePayableTab(type, rows) {
+            const isReceivable = type === 'Alacak';
+            const tab = isReceivable ? 'receivables' : 'payables';
+            const panelId = isReceivable ? 'reportReceivablesPanel' : 'reportPayablesPanel';
+            const title = isReceivable ? 'Alacak Raporu' : 'Borç Raporu';
+            const filtered = rows.filter(row => row.type === type).map(row => ({
+                ...row,
+                periodRemaining: (Number(row.periodAccrued) || 0) - (Number(row.periodPaid) || 0)
+            }));
+            const accrued = filtered.reduce((sum,row)=>sum+(Number(row.periodAccrued)||0),0);
+            const paid = filtered.reduce((sum,row)=>sum+(Number(row.periodPaid)||0),0);
+            const remaining = filtered.reduce((sum,row)=>sum+(Number(row.periodRemaining)||0),0);
+            return `<div id="${panelId}" data-report-tab-panel class="space-y-4" ${reportSectionTab === tab ? '' : 'hidden'}>
+                <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    <div class="rounded-xl border border-indigo-100 bg-indigo-50 p-4"><div class="text-[10px] font-semibold text-indigo-700">Toplam Tahakkuk</div><div class="mt-1 text-lg font-bold text-indigo-900">${formatMoney(accrued,'TRY')}</div></div>
+                    <div class="rounded-xl border border-sky-100 bg-sky-50 p-4"><div class="text-[10px] font-semibold text-sky-700">Toplam Ödenen</div><div class="mt-1 text-lg font-bold text-sky-900">${formatMoney(paid,'TRY')}</div></div>
+                    <div class="rounded-xl border ${remaining>=0?'border-amber-100 bg-amber-50':'border-rose-100 bg-rose-50'} p-4"><div class="text-[10px] font-semibold ${remaining>=0?'text-amber-700':'text-rose-700'}">Toplam Kalan</div><div class="mt-1 text-lg font-bold ${remaining>=0?'text-amber-900':'text-rose-900'}">${formatMoney(remaining,'TRY')}</div></div>
+                </div>
+                <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+                    <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                        <div><h3 class="text-sm font-bold">${title}</h3><p class="mt-1 text-[11px] text-slate-500">Seçili tarih aralığındaki tahakkuk, tahsilat/ödeme ve dönem kalan tutarı.</p></div>
+                        <span class="text-xs text-slate-500">${filtered.length} cari hesap</span>
+                    </div>
+                    <div class="overflow-x-auto"><table class="w-full min-w-[850px] text-left text-xs">
+                        <thead class="bg-slate-50 text-[10px] uppercase text-slate-500"><tr><th class="px-4 py-3">Cari Hesap</th><th class="px-4 py-3">Kategori</th><th class="px-4 py-3">Referans</th><th class="px-4 py-3 text-right">Tahakkuk</th><th class="px-4 py-3 text-right">Ödenen</th><th class="px-4 py-3 text-right">Dönem Kalan</th></tr></thead>
+                        <tbody class="divide-y divide-slate-100">${filtered.length ? filtered.map(row=>`<tr>
+                            <td class="px-4 py-3 font-semibold">${escapeHtml(row.title || '—')}</td><td class="px-4 py-3">${escapeHtml(row.category || '—')}</td><td class="px-4 py-3">${escapeHtml(row.reference || '—')}</td>
+                            <td class="px-4 py-3 text-right">${formatMoney(row.periodAccrued,'TRY')}</td><td class="px-4 py-3 text-right">${formatMoney(row.periodPaid,'TRY')}</td>
+                            <td class="px-4 py-3 text-right font-bold">${formatMoney(row.periodRemaining,'TRY')}</td>
+                        </tr>`).join('') : '<tr><td colspan="6" class="px-4 py-10 text-center text-slate-400">Seçili tarih aralığında cari tahakkuk veya ödeme kaydı bulunamadı.</td></tr>'}</tbody>
+                    </table></div>
+                </section>
+            </div>`;
+        }
+
         function renderReports(container) {
             const records = getFilteredReportRecords();
             const income = records.filter(tx => tx.type === 'GELIR').reduce((sum, tx) => sum + getReportAmountTRY(tx), 0);
@@ -8384,6 +8996,38 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
             const stockReportRows = getReportStockRows(dateRangeTransactions);
             const documentReferenceRows = getReportDocumentReferenceRows(dateRangeTransactions);
             container.innerHTML = `
+                <section aria-label="Rapor kategorileri" class="rounded-xl border border-slate-200 bg-slate-50 p-2 sm:p-3">
+                    <div class="mb-2"><h2 class="text-xs font-extrabold text-slate-900">Rapor Kategorileri</h2></div>
+                    <div class="grid grid-cols-3 gap-2 sm:grid-cols-5 xl:grid-cols-5">
+                    ${[
+                        ['general','Genel','fa-chart-pie','indigo'],
+                        ['checks','Çek Raporu','fa-money-check-dollar','emerald'],
+                        ['notes','Senet Raporu','fa-file-signature','sky'],
+                        ['receivables','Alacak Raporu','fa-arrow-trend-up','amber'],
+                        ['payables','Borç Raporu','fa-arrow-trend-down','rose'],
+                        ['personnel','Personel','fa-users','violet'],
+                        ['vehicles','Araçlar','fa-car','cyan'],
+                        ['demirbaslar','Demirbaşlar','fa-boxes-stacked','orange'],
+                        ['gayrimenkuller','Gayrimenkuller','fa-building','teal']
+                    ].map(([key,label,icon,color])=> {
+                        const palette = {
+                            indigo:['border-indigo-300','bg-indigo-50','text-indigo-800','bg-indigo-100','ring-indigo-400'],
+                            emerald:['border-emerald-300','bg-emerald-50','text-emerald-800','bg-emerald-100','ring-emerald-400'],
+                            sky:['border-sky-300','bg-sky-50','text-sky-800','bg-sky-100','ring-sky-400'],
+                            amber:['border-amber-300','bg-amber-50','text-amber-800','bg-amber-100','ring-amber-400'],
+                            rose:['border-rose-300','bg-rose-50','text-rose-800','bg-rose-100','ring-rose-400'],
+                            violet:['border-violet-300','bg-violet-50','text-violet-800','bg-violet-100','ring-violet-400'],
+                            cyan:['border-cyan-300','bg-cyan-50','text-cyan-800','bg-cyan-100','ring-cyan-400'],
+                            orange:['border-orange-300','bg-orange-50','text-orange-800','bg-orange-100','ring-orange-400'],
+                            teal:['border-teal-300','bg-teal-50','text-teal-800','bg-teal-100','ring-teal-400']
+                        }[color];
+                        return `<button type="button" aria-pressed="${reportSectionTab===key}" onclick="reportSectionTab='${key}';renderCurrentModule()" class="min-h-0 rounded-lg border ${palette[0]} ${palette[1]} px-2 py-2 text-left shadow-sm transition hover:shadow-md ${reportSectionTab===key?`ring-2 ${palette[4]} ring-offset-1`: ''}">
+                            <span class="mb-1 flex h-6 w-6 items-center justify-center rounded-md ${palette[3]} ${palette[2]}"><i class="fa-solid ${icon} text-xs"></i></span>
+                            <span class="block text-[10px] sm:text-[11px] leading-tight font-bold ${palette[2]}">${label}</span>
+                        </button>`;
+                    }).join('')}
+                    </div>
+                </section>
                 <section class="bg-white rounded-2xl border border-slate-200 p-4 lg:p-5 shadow-xs">
                     <div class="page-filter-bar flex flex-wrap items-end gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
                         <label class="text-xs font-semibold text-slate-600">Başlangıç <input type="date" value="${escapeHtml(reportFilter.startDate)}" onchange="reportFilter.startDate=this.value; renderCurrentModule()" class="mt-1 block border border-slate-300 rounded-lg px-3 py-2"></label>
@@ -8395,9 +9039,7 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
                         <button onclick="downloadReportsExcel()" class="px-3 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold"><i class="fa-solid fa-file-excel mr-1"></i>Excel Raporu İndir</button>
                     </div>
                 </section>
-                <nav aria-label="Rapor türleri" class="flex flex-wrap gap-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-xs">
-                    ${[['general','Genel'],['personnel','Personel'],['vehicles','Araçlar'],['demirbaslar','Demirbaşlar'],['gayrimenkuller','Gayrimenkuller']].map(([key,label])=>`<button type="button" aria-pressed="${reportSectionTab===key}" onclick="reportSectionTab='${key}';renderCurrentModule()" class="rounded-xl px-4 py-2.5 text-xs font-semibold transition-colors ${reportSectionTab===key?'bg-indigo-600 text-white':'text-slate-600 hover:bg-slate-100'}">${label}</button>`).join('')}
-                </nav>
+
                 <div id="reportGeneralPanel" class="space-y-4" ${reportSectionTab === 'general' ? '' : 'hidden'}>
                 <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
                     <div class="bg-white rounded-2xl border border-emerald-200 p-5 text-center"><div class="text-xs text-slate-500">Toplam Gelir</div><div class="mt-2 text-base font-bold text-emerald-700">${formatMoney(income)}</div></div>
@@ -8427,8 +9069,6 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
                         ${yearRows.length ? yearRows.map(([year, values]) => { const net = values.income - values.expense; return `<tr><td class="px-5 py-3 font-medium">${escapeHtml(year)}</td><td class="px-5 py-3 text-right font-semibold text-emerald-700">${formatMoney(values.income)}</td><td class="px-5 py-3 text-right font-semibold text-rose-700">${formatMoney(values.expense)}</td><td class="px-5 py-3 text-right font-bold ${net >= 0 ? 'text-indigo-700' : 'text-rose-700'}">${formatMoney(net)}</td><td class="px-5 py-3 text-right">${values.count}</td></tr>`; }).join('') : '<tr><td colspan="5" class="px-5 py-8 text-center text-slate-400">Seçili filtrelerde kayıt yok.</td></tr>'}
                     </tbody></table></div>
                 </section>
-                ${renderReportCariSection(cariReportRows, 'Alacak')}
-                ${renderReportCariSection(cariReportRows, 'Borç')}
                 <section class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
                     <div class="px-5 py-4 border-b border-slate-100 flex justify-between"><h3 class="text-sm font-bold">Kategori Özeti</h3><span class="text-xs text-slate-500">${categoryRows.length} kategori</span></div>
                     <div class="overflow-x-auto"><table class="w-full text-left"><thead class="bg-slate-50 text-[11px] uppercase text-slate-500"><tr><th class="px-5 py-3">Tür</th><th class="px-5 py-3">Kategori</th><th class="px-5 py-3 text-right">Kayıt</th><th class="px-5 py-3 text-right">Toplam</th></tr></thead><tbody class="divide-y divide-slate-100 text-xs">
@@ -8445,6 +9085,10 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
                 ${renderReportCategoryPeriodSection(categoryPeriodRows.yearly, 'year')}
                 ${renderReportDocumentReferenceSection(documentReferenceRows)}
                 </div>
+                ${renderReportInstrumentTab('CEK')}
+                ${renderReportInstrumentTab('SENET')}
+                ${renderReportReceivablePayableTab('Alacak', cariReportRows)}
+                ${renderReportReceivablePayableTab('Borç', cariReportRows)}
                 ${renderReportPersonnelTab(personnelReportRows)}
                 ${renderReportVehicleTab()}
                 ${renderReportRegistryTab('demirbaslar')}
@@ -8464,7 +9108,7 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
         }
 
         function initializeReportControls(container) {
-            const sections = Array.from(container.querySelectorAll('#reportGeneralPanel > section')).filter(section => section.querySelector('table'));
+            const sections = Array.from(container.querySelectorAll('#reportGeneralPanel > section, #reportChecksPanel > section, #reportNotesPanel > section, #reportReceivablesPanel > section, #reportPayablesPanel > section')).filter(section => section.querySelector('table'));
             sections.forEach(section => {
                 const title = String(section.querySelector('h3')?.textContent || 'Rapor').trim();
                 const key = title.toLocaleLowerCase('tr-TR').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'rapor';
@@ -8823,7 +9467,8 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
 
         function renderGelirGider(container) {
             if (deduplicateMirroredIncomeExpenseTransactions(appState)) cacheLocally();
-            const allCategories = Array.from(new Set([...appState.categories.income, ...appState.categories.expense, ...appState.hareketler.map(h => h.category).filter(Boolean)])).sort((a, b) => a.localeCompare(b, 'tr'));
+            const allCategories = getLeafCategoryFilterOptions([...appState.categories.income, ...appState.categories.expense, ...appState.hareketler.map(h => h.category).filter(Boolean)]).sort((a, b) => a.localeCompare(b, 'tr'));
+            if (filterState.ggCategory !== 'ALL' && !allCategories.includes(filterState.ggCategory)) filterState.ggCategory = 'ALL';
 
             const filtered = appState.hareketler
                 .filter(h => {
@@ -8971,10 +9616,10 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
                             <label class="block font-semibold text-slate-700 mb-1">Ödeme / Tahsilat Kanalı *</label>
                             <select id="ggChannel" onchange="syncGGStockChannelFields()" class="w-full border border-slate-300 rounded-xl px-3 py-2 bg-white outline-none focus:ring-2 focus:ring-indigo-500">
                                 <optgroup label="Kasalar">
-                                    ${appState.kasalar.map(k => `<option value="KASA:${k.id}" ${preferredChannel === `KASA:${k.id}` ? 'selected' : ''}>${escapeHtml(k.name)} (${k.currency})</option>`).join('')}
+                                    ${getSelectableKasalar((preferredChannel.match(/^KASA:(.*)$/) || [])[1] || '').map(k => `<option value="KASA:${k.id}" ${preferredChannel === `KASA:${k.id}` ? 'selected' : ''}>${escapeHtml(k.name)}${k.isActive === false ? ' (Pasif · mevcut)' : ''} (${k.currency})</option>`).join('')}
                                 </optgroup>
                                 <optgroup label="Bankalar">
-                                    ${appState.bankalar.map(b => `<option value="BANKA:${b.id}" ${preferredChannel === `BANKA:${b.id}` ? 'selected' : ''}>${escapeHtml(b.bankName)} (${b.currency})</option>`).join('')}
+                                    ${getSelectableBankalar((preferredChannel.match(/^BANKA:(.*)$/) || [])[1] || '').map(b => `<option value="BANKA:${b.id}" ${preferredChannel === `BANKA:${b.id}` ? 'selected' : ''}>${escapeHtml(b.bankName)}${b.isActive === false ? ' (Pasif · mevcut)' : ''} (${b.currency})</option>`).join('')}
                                 </optgroup>
                             </select>
                         </div>
@@ -9064,6 +9709,7 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
             const amount = parseFloat(document.getElementById('ggAmt').value) || 0;
             const [channelType, channelId] = document.getElementById('ggChannel').value.split(':');
             const channelAccount = channelType === 'KASA' ? appState.kasalar.find(item => item.id === channelId) : channelType === 'BANKA' ? appState.bankalar.find(item => item.id === channelId) : null;
+            if (!channelAccount || channelAccount.isActive === false) { showToast('Etkin bir kasa veya banka hesabı seçin.', 'warning'); return; }
             const stockCurrency = channelAccount && ['USD', 'EUR', 'ALTIN'].includes(channelAccount.currency) ? channelAccount.currency : '';
             const stockAction = stockCurrency ? (type === 'GELIR' ? 'ALIS' : 'SATIS') : '';
             const stockQuantity = stockAction ? Number(document.getElementById('ggStockQty').value) || 0 : 0;
@@ -9214,6 +9860,7 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
 
         async function deleteTransaction(txId) {
             const tx = appState.hareketler.find(h => h.id === txId);
+            if (tx && tx.module === 'CEK_SENET') { showToast('Bu hareket, bağlı çek/senet kaydı üzerinden yönetilir.', 'info'); return; }
             const txIndex = appState.hareketler.findIndex(h => h.id === txId);
             const kasa = tx && tx.module === 'KASA' ? appState.kasalar.find(k => k.id === tx.channelId) : null;
             const stockAccount = tx && tx.stockAction
@@ -9456,7 +10103,7 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
                 <td class="py-3 px-4 whitespace-nowrap text-right">
                     ${isReceiptEligible(tx) ? `<button onclick="printReceipt('${tx.id}')" class="rounded-lg p-1.5 text-slate-400 hover:bg-emerald-50 hover:text-emerald-700" title="Makbuz Yazdır"><i class="fa-solid fa-print text-xs"></i></button>` : ''}
                     ${canEditIncomeExpense ? `<button onclick="openGelirGiderEditModal('${tx.id}')" class="rounded-lg p-1.5 text-slate-400 hover:bg-indigo-50 hover:text-indigo-600" title="Kaydı Düzenle"><i class="fa-solid fa-pen text-xs"></i></button>` : ''}
-                    <button onclick="deleteTransaction('${tx.id}')" class="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600" title="Kaydı Sil"><i class="fa-solid fa-trash text-xs"></i></button>
+                    ${tx.module === 'CEK_SENET' ? '<span class="px-1 text-[10px] text-slate-400">Çek/Senet bölümünden yönetilir</span>' : `<button onclick="deleteTransaction('${tx.id}')" class="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600" title="Kaydı Sil"><i class="fa-solid fa-trash text-xs"></i></button>`}
                 </td>
             </tr>`;
         }
@@ -9692,7 +10339,7 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
         const assetRegistryConfig={gayrimenkuller:{label:'Gayrimenkul',fields:[['title','Taşınmaz adı','text',true],['type','Tür','text'],['address','Adres','text'],['deedInfo','Tapu bilgisi','text'],['acquisitionDate','Alış tarihi','date'],['acquisitionCost','Alış bedeli (₺)','number'],['currentValue','Güncel değer (₺)','number'],['status','Durum','text'],['tenant','Kiracı','text'],['monthlyRent','Aylık kira (₺)','number'],['notes','Notlar','textarea']],columns:[['title','Taşınmaz'],['type','Tür'],['address','Adres'],['acquisitionDate','Alış tarihi'],['acquisitionCost','Alış bedeli'],['currentValue','Güncel değer'],['status','Durum'],['tenant','Kiracı']]},demirbaslar:{label:'Demirbaş',fields:[['name','Demirbaş adı','text',true],['category','Kategori','text'],['serialNumber','Seri numarası','text'],['location','Bulunduğu yer','text'],['acquisitionDate','Alış tarihi','date'],['acquisitionCost','Alış bedeli (₺)','number'],['status','Durum','text'],['assignedTo','Zimmetli kişi','text'],['warrantyUntil','Garanti bitiş tarihi','date'],['notes','Notlar','textarea']],columns:[['name','Demirbaş'],['category','Kategori'],['serialNumber','Seri no'],['location','Bulunduğu yer'],['acquisitionDate','Alış tarihi'],['acquisitionCost','Alış bedeli'],['status','Durum'],['assignedTo','Zimmetli kişi']]}};
         const assetRegistrySearch={gayrimenkuller:'',demirbaslar:''};
         function updateAssetRegistrySearch(kind,value,position){assetRegistrySearch[kind]=value;renderAssetRegistry(document.getElementById('mainContent'),kind);const input=document.querySelector('[data-asset-search=\"'+kind+'\"]');if(input){input.focus();input.setSelectionRange(position,position);}}
-        function renderAssetRegistry(container,kind){const cfg=assetRegistryConfig[kind],items=appState[kind]||[],q=assetRegistrySearch[kind].toLocaleLowerCase('tr-TR'),rows=items.filter(x=>cfg.fields.some(([k])=>String(x[k]??'').toLocaleLowerCase('tr-TR').includes(q)));container.innerHTML=`<div class="space-y-4"><div class="flex flex-wrap items-center justify-between gap-3"><div><h2 class="text-sm font-bold">${cfg.label} kayıtları</h2><p class="mt-1 text-xs text-slate-500">${items.length} kayıt · Alış bedelleri kasa ve banka hareketi oluşturmaz.</p></div><button onclick="openAssetRegistryForm('${kind}')" class="rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-semibold text-white">+ ${cfg.label} Ekle</button></div><section class="overflow-hidden rounded-2xl border border-slate-200 bg-white"><div class="border-b p-4"><input value="${escapeHtml(assetRegistrySearch[kind])}" oninput="updateAssetRegistrySearch('${kind}',this.value,this.selectionStart)" placeholder="${cfg.label} ara..." data-asset-search="${kind}" class="w-full max-w-sm rounded-xl border px-3 py-2 text-xs"></div><div class="overflow-x-auto"><table class="w-full min-w-[800px] text-left text-xs"><thead class="bg-slate-100 text-[10px] uppercase"><tr>${cfg.columns.map(([,l])=>`<th class="px-4 py-3">${l}</th>`).join('')}<th class="px-4 py-3">İşlemler</th></tr></thead><tbody class="divide-y">${rows.length?rows.map(x=>`<tr>${cfg.columns.map(([k])=>`<td class="px-4 py-3">${k==='acquisitionCost'||k==='currentValue'?formatMoney(Number(x[k])||0,'TRY'):k.toLowerCase().includes('date')||k==='acquisitionDate'||k==='warrantyUntil'?(x[k]?escapeHtml(formatDate(x[k])):'—'):escapeHtml(x[k]||'—')}</td>`).join('')}<td class="px-4 py-3 whitespace-nowrap"><button onclick="openAssetRegistryForm('${kind}',${reportInlineArg(x.id)})" class="px-2 py-1 text-indigo-600">Düzenle</button><button onclick="deleteAssetRegistryItem('${kind}',${reportInlineArg(x.id)})" class="px-2 py-1 text-rose-600">Sil</button></td></tr>`).join(''):`<tr><td colspan="${cfg.columns.length+1}" class="px-4 py-8 text-center text-slate-400">Kayıt bulunmuyor.</td></tr>`}</tbody></table></div></section></div>`;}
+        function renderAssetRegistry(container,kind){const cfg=assetRegistryConfig[kind],items=appState[kind]||[],q=assetRegistrySearch[kind].toLocaleLowerCase('tr-TR'),rows=items.filter(x=>cfg.fields.some(([k])=>String(x[k]??'').toLocaleLowerCase('tr-TR').includes(q)));container.innerHTML=`<div class="space-y-4"><div class="flex flex-wrap items-center justify-between gap-3"><div><h2 class="text-sm font-bold">${cfg.label} kayıtları</h2><p class="mt-1 text-xs text-slate-500">${items.length} kayıt · Alış bedelleri kasa ve banka hareketi oluşturmaz.</p></div><button onclick="openAssetRegistryForm('${kind}')" class="rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-semibold text-white">+ ${cfg.label} Ekle</button></div><section class="overflow-hidden rounded-2xl border border-slate-200 bg-white"><div class="border-b p-4"><input value="${escapeHtml(assetRegistrySearch[kind])}" oninput="updateAssetRegistrySearch('${kind}',this.value,this.selectionStart)" placeholder="${cfg.label} ara..." data-asset-search="${kind}" class="w-full max-w-sm rounded-xl border px-3 py-2 text-xs"></div><div class="overflow-x-auto"><table class="w-full min-w-[800px] text-left text-xs"><thead class="bg-slate-100 text-[10px] uppercase"><tr>${cfg.columns.map(([,l])=>`<th class="px-4 py-3">${l}</th>`).join('')}<th class="px-4 py-3">İşlemler</th></tr></thead><tbody class="divide-y">${rows.length?rows.map(x=>`<tr>${cfg.columns.map(([k])=>`<td class="px-4 py-3">${k==='acquisitionCost'||k==='currentValue'?formatMoney(Number(x[k])||0,'TRY'):k.toLowerCase().includes('date')||k==='acquisitionDate'||k==='warrantyUntil'?(x[k]?escapeHtml(formatDate(x[k])):'—'):escapeHtml(x[k]||'—')}</td>`).join('')}<td class="px-4 py-3 whitespace-nowrap"><button type="button" onclick="openAssetRegistryForm('${kind}',${reportInlineArg(x.id)})" class="${kind==='demirbaslar'?'inline-flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 hover:bg-indigo-100':'px-2 py-1 text-indigo-600'}" title="Düzenle" aria-label="Düzenle">${kind==='demirbaslar'?'<i class="fa-solid fa-pen-to-square"></i>':'Düzenle'}</button><button type="button" onclick="deleteAssetRegistryItem('${kind}',${reportInlineArg(x.id)})" class="${kind==='demirbaslar'?'ml-1 inline-flex h-8 w-8 items-center justify-center rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100':'px-2 py-1 text-rose-600'}" title="Sil" aria-label="Sil">${kind==='demirbaslar'?'<i class="fa-solid fa-trash-can"></i>':'Sil'}</button></td></tr>`).join(''):`<tr><td colspan="${cfg.columns.length+1}" class="px-4 py-8 text-center text-slate-400">Kayıt bulunmuyor.</td></tr>`}</tbody></table></div></section></div>`;}
         function openAssetRegistryForm(kind,id=''){const cfg=assetRegistryConfig[kind],x=(appState[kind]||[]).find(y=>y.id===id)||{},cl='mt-1 w-full rounded-xl border px-3 py-2.5 text-sm';openModal(`<form onsubmit="saveAssetRegistryItem(event,'${kind}',${id?reportInlineArg(id):"''"})" class="max-h-[85vh] overflow-y-auto p-5"><h3 class="mb-4 text-lg font-bold">${id?'Kaydı düzenle':cfg.label+' ekle'}</h3><div class="grid gap-3 sm:grid-cols-2">${cfg.fields.map(([k,l,t,r])=>`<label class="text-xs font-semibold">${l}${t==='textarea'?`<textarea name="${k}" class="${cl}">${escapeHtml(x[k]||'')}</textarea>`:`<input name="${k}" type="${t}" ${r?'required':''} value="${escapeHtml(x[k]??(k==='status'?'Aktif':''))}" ${t==='number'?'min="0" step="0.01"':''} class="${cl}">`}</label>`).join('')}</div><div class="mt-5 flex justify-end gap-2"><button type="button" onclick="closeModal()" class="rounded-xl bg-slate-100 px-4 py-2">Vazgeç</button><button class="rounded-xl bg-indigo-600 px-4 py-2 text-white">Kaydet</button></div></form>`);}
         async function saveAssetRegistryItem(e,kind,id=''){e.preventDefault();const cfg=assetRegistryConfig[kind],data=Object.fromEntries(new FormData(e.currentTarget).entries());for(const [k] of cfg.fields)if(['acquisitionCost','currentValue','monthlyRent'].includes(k))data[k]=Number(data[k])||0;const a=appState[kind]||(appState[kind]=[]),i=a.findIndex(x=>x.id===id);if(i>=0)a[i]={...a[i],...data};else a.push({id:generateId(kind==='gayrimenkuller'?'gayrimenkul':'demirbas'),...data});closeModal();await commitStateChange(i>=0?'Kayıt güncellendi.':'Kayıt eklendi.');}
         async function deleteAssetRegistryItem(kind,id){const cfg=assetRegistryConfig[kind],x=(appState[kind]||[]).find(y=>y.id===id);if(!x)return;if(!await confirmAction(`${cfg.label} kaydı silinsin mi?`,x.title||x.name,'Bu kayıt kalıcı olarak silinecek.'))return;appState[kind]=appState[kind].filter(y=>y.id!==id);await commitStateChange('Kayıt silindi.');}
