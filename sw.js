@@ -1,4 +1,9 @@
-const CACHE_NAME = 'profinans-shell-v32';
+'use strict';
+
+// ProFinans çevrimdışı uygulama kabuğu.
+// Sürüm değiştiğinde eski uygulama kabukları etkinleştirme sırasında temizlenir.
+const CACHE_NAME = 'profinans-shell-v37';
+const APP_URL = new URL('./index.html', self.registration.scope).href;
 const APP_SHELL = [
   './index.html',
   './ProFinans-Son.html',
@@ -26,7 +31,6 @@ const APP_SHELL = [
   './vendor/fontawesome/webfonts/fa-v4compatibility.ttf',
   './vendor/fontawesome/webfonts/fa-v4compatibility.woff2'
 ];
-const APP_URL = new URL('./index.html', self.registration.scope).href;
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
@@ -39,7 +43,11 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(keys.filter(key => key.startsWith('profinans-shell-') && key !== CACHE_NAME).map(key => caches.delete(key)));
+    await Promise.all(
+      keys
+        .filter(key => key.startsWith('profinans-shell-') && key !== CACHE_NAME)
+        .map(key => caches.delete(key))
+    );
     await self.clients.claim();
   })());
 });
@@ -47,21 +55,44 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   const request = event.request;
   if (request.method !== 'GET') return;
-  const url = new URL(request.url);
 
-  if (url.origin === self.location.origin && request.mode === 'navigate') {
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+
+  // Sayfalar önce ağdan alınır; bağlantı yoksa kayıtlı uygulama açılır.
+  if (request.mode === 'navigate') {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_NAME);
       try {
         const response = await fetch(request);
-        if (response.ok) {
-          try { await cache.put(APP_URL, response.clone()); } catch (error) {}
+        if (response && response.ok) {
+          await cache.put(request, response.clone()).catch(() => {});
+          await cache.put(APP_URL, response.clone()).catch(() => {});
         }
         return response;
       } catch (error) {
-        return await cache.match(APP_URL) || Response.error();
+        return (await cache.match(request)) ||
+          (await cache.match(APP_URL)) ||
+          Response.error();
       }
     })());
     return;
   }
+
+  // Aynı kaynaktaki uygulama dosyaları çevrimdışıyken önbellekten sunulur.
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    const cached = await cache.match(request);
+    if (cached) return cached;
+
+    try {
+      const response = await fetch(request);
+      if (response && response.ok) {
+        await cache.put(request, response.clone()).catch(() => {});
+      }
+      return response;
+    } catch (error) {
+      return Response.error();
+    }
+  })());
 });

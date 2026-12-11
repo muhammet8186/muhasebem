@@ -10,10 +10,13 @@ ProFinans uygulama kurulumu
 
 Mevcut veriler: Tarayıcı, dosya:// adresindeki ve localhost adresindeki depolamayı ayrı tutar. Önceden bağlı bir Excel veri dosyanız varsa ilk girişten sonra aynı Excel dosyasını “Excel Dosyası Seç & Bağla” ile tekrar bağlayın. Verileriniz yalnızca eski tarayıcı önbelleğindeyse, eski programdan Ayarlar > Yedeği İndir ile yedek alın; yeni uygulamada Ayarlar > Yedekten Geri Yükle ile içe aktarın. Giriş bilgileri yedek dosyasına eklenmez.
 
+Çevrimdışı uygulama önbelleğinin kurulması için ilk açılışta sayfanın tamamen yüklenmesini bekleyin. Service Worker önbelleği localhost veya HTTPS üzerinde çalışır; file:// üzerinden açıldığında etkinleşmez.
+
 Sunucu penceresini kapatmak yerel sunucuyu durdurur. Uygulamanın görünümü, ikonları, grafik ve Excel özellikleri paket içindeki yerel kütüphaneleri kullanır; ilk açılış dahil internet bağlantısı gerekmez. “Kur Çek” düğmesi güncel USD/EUR kurlarını internetten almak için çevrimiçi bağlantı ister; internet yokken kayıtlı kurları kullanabilir veya kurları elle girebilirsiniz.
 
 GitHub Pages ile yayımlama
 --------------------------
+Not: GitHub Pages HTTPS sunduğu için Service Worker ve PWA kurulumu desteklenir. Güncelleme yüklendiğinde yeni önbellek sürümü etkinleştirilir.
 1. Paketin içindeki DOSYALARIN kendisini (index.html, manifest.webmanifest, sw.js, simgeler, ProFinans-Son.html ve vendor klasörünün tamamı) GitHub deposunun köküne yükleyin; klasörün kendisini iç içe yüklemeyin.
 2. Settings > Pages bölümünde main dalını ve /(root) klasörünü yayın kaynağı olarak seçin.
 3. GitHub Pages adresini açın. Uygulama ana sayfası index.html üzerinden yüklenir; Chrome/Edge menüsünden uygulama olarak kurulabilir.
