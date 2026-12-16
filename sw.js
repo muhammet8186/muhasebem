@@ -2,7 +2,7 @@
 
 // ProFinans çevrimdışı uygulama kabuğu.
 // Sürüm değiştiğinde eski uygulama kabukları etkinleştirme sırasında temizlenir.
-const CACHE_NAME = 'profinans-shell-v60-ipad-excel-download';
+const CACHE_NAME = 'profinans-shell-v61-ipad-excel-download';
 const APP_URL = new URL('./index.html', self.registration.scope).href;
 const APP_SHELL = [
   './index.html',

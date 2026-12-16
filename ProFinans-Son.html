@@ -4832,10 +4832,21 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
         function addScreenRowNumbers(container) {
             container.querySelectorAll('table').forEach(table => {
                 if (table.dataset.noRowNumbers === 'true') return;
+                const headerRow = table.querySelector('thead tr');
+                if (!headerRow) return;
+
+                // Bazı tablolar (özellikle Alacaklar/Borçlar) sıra numarasını
+                // HTML içinde zaten tanımlar. İkinci kez otomatik sütun ekleme.
+                const hasOwnSequenceColumn = Array.from(headerRow.cells).some(cell =>
+                    normalizeSearchText(cell.textContent || '').replace(/[^a-z0-9]/g, '') === 'sira'
+                );
+                if (hasOwnSequenceColumn) {
+                    table.dataset.rowNumbersAdded = 'true';
+                    return;
+                }
+
                 const addHeader = !table.dataset.rowNumbersAdded;
                 if (addHeader) {
-                    const headerRow = table.querySelector('thead tr');
-                    if (!headerRow) return;
                     const numberHeader = document.createElement('th');
                     numberHeader.textContent = 'Sıra';
                     numberHeader.scope = 'col';
@@ -4845,8 +4856,6 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
                 }
 
                 let number = Math.max(0, (Number(table.dataset.rowStart) || 1) - 1);
-                // Stil hesabı satır başına yapılmasın: getComputedStyle tekrarı mobilde
-                // zorunlu layout hesaplamalarını tetikleyip ekranı kilitleyebiliyordu.
                 const firstExistingRow = table.querySelector('tbody tr:not([hidden])');
                 const styleReference = firstExistingRow?.querySelector(':scope > td:not([data-row-number-cell="true"])');
                 const rowCellStyle = styleReference ? window.getComputedStyle(styleReference) : null;
@@ -6733,7 +6742,7 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
                     <div class="overflow-x-auto">
                         <table data-row-start="${cariVisibleStart || 1}" class="cari-data-table w-full table-fixed text-left border-collapse text-[10px]">
                             <colgroup>
-                                <col style="width:4%"><col style="width:5%"><col style="width:10%">
+                                <col style="width:4%"><col style="width:4.5%"><col style="width:10.5%">
                                 <col style="width:11%"><col style="width:10%"><col style="width:8%">
                                 <col style="width:8%"><col style="width:8%"><col style="width:9%">
                                 <col style="width:7%"><col style="width:8%"><col style="width:12%">
