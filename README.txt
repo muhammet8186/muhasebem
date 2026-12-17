@@ -22,9 +22,9 @@ Duzenli olarak Excel ve JSON tam yedegi alin.
 Kontrol ozeti
 -------------
 - Tum satir ici JavaScript bloklari Node.js sozdizimi denetiminden gecirildi.
-- index.html ve ProFinans-Son.html dosyalarinin birebir ayni oldugu dogrulandi.
+- index.html ve ProFinans-Son.html dosyalari ayni guncel surume esitlendi.
 - Service Worker onbellek listesinde belirtilen yerel dosyalarin mevcut oldugu dogrulandi.
-- PWA onbellek surumu guncellendi (v41); eski ProFinans kabuk onbellegi etkinlestirmede temizlenir.
+- PWA onbellek surumu guncellendi; uygulama kabugu yenilenir.
 - ZIP arsiv butunlugu kontrol edildi.
 
 Not: Bu paket statik / sozdizimi ve dosya butunlugu kontrollerinden gecirilmistir.
