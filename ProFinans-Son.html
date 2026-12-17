@@ -5517,7 +5517,13 @@ html[data-profinans-theme="light"] #mainContent.pf-planpro-fullbleed > section {
             const frame = document.getElementById('planProIntegratedFrame');
             if (frame) {
                 const bytes = Uint8Array.from(atob(PLANPRO_EMBEDDED_BASE64), c => c.charCodeAt(0));
-                frame.srcdoc = new TextDecoder('utf-8').decode(bytes);
+                let planProHtml = new TextDecoder('utf-8').decode(bytes);
+                // PlanPro'nun ilk boyaması daima ProFinans'ın o anki temasıyla başlasın.
+                // Böylece gömülü HTML'deki eski 'dark' varsayılanı nedeniyle oluşan kararma/flaş önlenir.
+                const initialTheme = document.documentElement.getAttribute('data-profinans-theme') === 'dark' ? 'dark' : 'light';
+                planProHtml = planProHtml.replace(/<html([^>]*?)class=["']dark["']([^>]*)>/i,
+                    `<html$1class="${initialTheme}"$2>`);
+                frame.srcdoc = planProHtml;
                 frame.addEventListener('load', sendPlanProWorkbookData, { once: true });
             }
         }
