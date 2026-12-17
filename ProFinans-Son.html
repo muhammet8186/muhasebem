@@ -2141,7 +2141,86 @@ html[data-profinans-theme="dark"] .personel-tab-nav .personel-tab-btn.is-active 
         @media (max-width: 640px) {
             #headerActions > .pf-theme-picker-wrap > #colorThemeToggle { min-height: 36px; padding: 0 0.65rem; }
         }
-    </style>
+    
+
+        /* ================================================================
+           MOBİL KARMA BUTON TASARIMI
+           Ana işlemler belirgin; ikincil ve ikon işlemleri kompakt kalır.
+           Yalnızca mobil görünümü etkiler, onclick/JS davranışını değiştirmez.
+           ================================================================ */
+        @media (max-width: 767px) {
+            /* Ana işlemler: kaydet, ekle, oluştur, yenile vb. */
+            #mainContent button.bg-indigo-600,
+            #mainContent button.bg-indigo-700,
+            #mainContent button.bg-blue-600,
+            #mainContent button.bg-emerald-600,
+            #mainContent button.bg-emerald-700,
+            #modalDialog button.bg-indigo-600,
+            #modalDialog button.bg-indigo-700,
+            #modalDialog button.bg-blue-600,
+            #modalDialog button.bg-emerald-600,
+            #modalDialog button.bg-emerald-700 {
+                min-height: 46px !important;
+                padding: .7rem .95rem !important;
+                border-radius: .75rem !important;
+                font-size: .875rem !important;
+                font-weight: 700 !important;
+                line-height: 1.2 !important;
+                box-shadow: 0 2px 5px rgba(15,23,42,.12);
+            }
+            /* İkincil işlemler: filtre, vazgeç, detay ve benzeri */
+            #mainContent button.bg-slate-50,
+            #mainContent button.bg-slate-100,
+            #mainContent button.bg-slate-200,
+            #mainContent button.bg-indigo-50,
+            #mainContent button.bg-indigo-100,
+            #mainContent button.bg-emerald-50,
+            #mainContent button.bg-amber-50,
+            #mainContent button.bg-rose-50,
+            #modalDialog button.bg-slate-50,
+            #modalDialog button.bg-slate-100,
+            #modalDialog button.bg-slate-200,
+            #modalDialog button.bg-indigo-50,
+            #modalDialog button.bg-indigo-100,
+            #modalDialog button.bg-emerald-50,
+            #modalDialog button.bg-amber-50,
+            #modalDialog button.bg-rose-50 {
+                min-height: 42px !important;
+                padding: .55rem .75rem !important;
+                border-radius: .65rem !important;
+                font-size: .8125rem !important;
+                line-height: 1.2 !important;
+            }
+            /* Cari satırındaki düzenle/sil gibi ikon işlemleri */
+            #mainContent .cari-row-actions button {
+                width: 42px !important;
+                min-width: 42px !important;
+                min-height: 42px !important;
+                height: 42px !important;
+                padding: 0 !important;
+                display: inline-flex !important;
+                align-items: center !important;
+                justify-content: center !important;
+                border-radius: .65rem !important;
+            }
+            /* İşlem butonlarının dar ekranda üst üste binmesini önle */
+            #mainContent .flex.flex-wrap,
+            #modalDialog .flex.flex-wrap {
+                row-gap: .55rem;
+            }
+            #mainContent button,
+            #modalDialog button {
+                max-width: 100%;
+                white-space: normal;
+                overflow-wrap: anywhere;
+            }
+            #mainContent button i,
+            #modalDialog button i {
+                flex: 0 0 auto;
+            }
+        }
+
+</style>
 <script>
 (function () {
     try {
@@ -2579,8 +2658,114 @@ html[data-profinans-theme="dark"] #settingsPage #sidebarMenuManager>div>div:nth-
 html[data-profinans-theme="dark"] #settingsPage #sidebarMenuManager button:not(:disabled){background:#1e293b!important;border-color:#475569!important;color:#e2e8f0!important}
 </style>
 
+
+<style id="profinans-mobile-menu-manager-layout-fix-v2">
+/* Mobilde Yan Menü Yönetimi: kartları tek sütuna al, işlem kontrollerini metinden ayır. */
+@media (max-width: 767px) {
+  #settingsPage #sidebarMenuManager {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 12px !important;
+    width: 100% !important;
+  }
+  #settingsPage #sidebarMenuManager > div {
+    display: grid !important;
+    grid-template-columns: 40px minmax(0, 1fr) !important;
+    align-items: center !important;
+    column-gap: 12px !important;
+    row-gap: 10px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    box-sizing: border-box !important;
+    padding: 14px !important;
+  }
+  #settingsPage #sidebarMenuManager > div > span {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+  }
+  #settingsPage #sidebarMenuManager > div > div:nth-child(2) {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+    min-width: 0 !important;
+    width: 100% !important;
+    overflow-wrap: anywhere !important;
+  }
+  #settingsPage #sidebarMenuManager > div > div:nth-child(2) > div:first-child {
+    line-height: 1.35 !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+  }
+  #settingsPage #sidebarMenuManager > div > div:nth-child(2) > div:last-child {
+    line-height: 1.4 !important;
+    white-space: normal !important;
+  }
+  #settingsPage #sidebarMenuManager > div > div:nth-child(3) {
+    grid-column: 1 / -1 !important;
+    grid-row: 2 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    gap: 10px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    padding-top: 2px !important;
+  }
+  #settingsPage #sidebarMenuManager > div > div:nth-child(3) button {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex: 0 0 44px !important;
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 44px !important;
+    min-height: 44px !important;
+    border-radius: 12px !important;
+    touch-action: manipulation !important;
+  }
+  #settingsPage #sidebarMenuManager > div > div:nth-child(3) label {
+    flex: 0 0 48px !important;
+    width: 48px !important;
+    height: 28px !important;
+    margin-left: 2px !important;
+    touch-action: manipulation !important;
+  }
+  #settingsPage .settings-menu-panel {
+    padding: 16px !important;
+    border-radius: 22px !important;
+  }
+  #settingsPage .settings-menu-panel .flex.items-center.gap-3 {
+    min-width: 0 !important;
+  }
+}
+</style>
+
+<style id="profinans-document-no-normalized">
+#modalDialog input#ggDocumentNo,
+#modalDialog input#ggeDocumentNo {
+  border: 1px solid #d1d5db !important;
+  border-color: #d1d5db !important;
+  border-radius: 0.75rem !important;
+  box-shadow: none !important;
+  background: #fff !important;
+  color: #0f172a !important;
+}
+#modalDialog input#ggDocumentNo:focus,
+#modalDialog input#ggeDocumentNo:focus {
+  border-color: #a5b4fc !important;
+  box-shadow: 0 0 0 2px rgba(99,102,241,.12) !important;
+}
+html[data-profinans-theme="dark"] #modalDialog input#ggDocumentNo,
+html[data-profinans-theme="dark"] #modalDialog input#ggeDocumentNo {
+  background: #0b1220 !important;
+  border-color: #475569 !important;
+  color: #f8fafc !important;
+}
+</style>
+
 </head>
-<body class="auth-locked text-slate-800 antialiased selection:bg-indigo-600 selection:text-white"><section id="authGate" class="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950 p-4"><div class="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl"><h1 id="authTitle" class="text-center text-2xl font-bold"></h1><p id="authDescription" class="my-3 text-center text-sm text-slate-500"></p><div class="mb-4 grid grid-cols-2 gap-2"><button id="authSelectExcel" type="button" class="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-bold text-emerald-800 hover:bg-emerald-100"><i class="fa-solid fa-folder-open mb-1 block text-lg"></i>Mevcut Excel'i Seç</button><button id="authCreateExcel" type="button" class="rounded-xl border border-indigo-200 bg-indigo-50 p-3 text-xs font-bold text-indigo-800 hover:bg-indigo-100"><i class="fa-solid fa-file-circle-plus mb-1 block text-lg"></i>Yeni Excel Oluştur</button></div><button id="authReconnectExcel" type="button" class="mb-3 hidden w-full rounded-xl border border-sky-200 bg-sky-50 p-3 text-xs font-bold text-sky-800 hover:bg-sky-100"><i class="fa-solid fa-rotate mr-1"></i>Son Bağlı Excel Dosyasına Yeniden Bağlan</button><p id="authExcelStatus" class="mb-3 rounded-lg bg-slate-50 px-3 py-2 text-center text-xs text-slate-500">Devam etmek için önce Excel dosyanı seç veya yeni dosya oluştur.</p><form id="authForm" class="space-y-4 hidden"><label class="block text-sm">Şifre<input id="authPassword" type="password" required minlength="8" class="mt-2 w-full rounded-xl border p-3"></label><label id="authConfirmWrap" class="hidden block text-sm">Şifreyi tekrar girin<input id="authConfirm" type="password" minlength="8" class="mt-2 w-full rounded-xl border p-3"></label><p id="authError" class="hidden text-sm text-rose-600"></p><button id="authSubmit" class="w-full rounded-xl bg-indigo-600 p-3 font-bold text-white">Giriş Yap</button></form><p class="mt-4 text-xs leading-5 text-slate-400">Her cihazda kendi Excel dosyanı seçebilirsin. Kayıtların bu dosyaya yazılır; cihazlar arasında otomatik eşitleme yapılmaz.</p></div></section>
+<body cla
+ss="auth-locked text-slate-800 antialiased selection:bg-indigo-600 selection:text-white"><section id="authGate" class="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950 p-4"><div class="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl"><h1 id="authTitle" class="text-center text-2xl font-bold"></h1><p id="authDescription" class="my-3 text-center text-sm text-slate-500"></p><div class="mb-4 grid grid-cols-2 gap-2"><button id="authSelectExcel" type="button" class="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-bold text-emerald-800 hover:bg-emerald-100"><i class="fa-solid fa-folder-open mb-1 block text-lg"></i>Mevcut Excel'i Seç</button><button id="authCreateExcel" type="button" class="rounded-xl border border-indigo-200 bg-indigo-50 p-3 text-xs font-bold text-indigo-800 hover:bg-indigo-100"><i class="fa-solid fa-file-circle-plus mb-1 block text-lg"></i>Yeni Excel Oluştur</button></div><button id="authReconnectExcel" type="button" class="mb-3 hidden w-full rounded-xl border border-sky-200 bg-sky-50 p-3 text-xs font-bold text-sky-800 hover:bg-sky-100"><i class="fa-solid fa-rotate mr-1"></i>Son Bağlı Excel Dosyasına Yeniden Bağlan</button><p id="authExcelStatus" class="mb-3 rounded-lg bg-slate-50 px-3 py-2 text-center text-xs text-slate-500">Devam etmek için önce Excel dosyanı seç veya yeni dosya oluştur.</p><form id="authForm" class="space-y-4 hidden"><label class="block text-sm">Şifre<input id="authPassword" type="password" required minlength="8" class="mt-2 w-full rounded-xl border p-3"></label><label id="authConfirmWrap" class="hidden block text-sm">Şifreyi tekrar girin<input id="authConfirm" type="password" minlength="8" class="mt-2 w-full rounded-xl border p-3"></label><p id="authError" class="hidden text-sm text-rose-600"></p><button id="authSubmit" class="w-full rounded-xl bg-indigo-600 p-3 font-bold text-white">Giriş Yap</button></form><p class="mt-4 text-xs leading-5 text-slate-400">Her cihazda kendi Excel dosyanı seçebilirsin. Kayıtların bu dosyaya yazılır; cihazlar arasında otomatik eşitleme yapılmaz.</p></div></section>
 
     <!-- Bildirim (Toast) Konteyneri -->
     <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
@@ -10091,7 +10276,8 @@ html[data-profinans-theme="light"] #mainContent.pf-planpro-fullbleed > section {
                 max-width: 94vw !important;
             }
         }
-</style></head><body><article class="receipt"><header class="top"><div><div class="company">${escapeHtml(companyName)}</div><div class="sub">Makbuz</div></div><div><div class="title">${escapeHtml(getReceiptTitle(tx))}</div><div class="sub">${escapeHtml(formatDate(tx.date))}</div></div></header><section class="info"><div class="field"><div class="label">Belge / Makbuz No</div><div class="value">${escapeHtml(tx.documentNo || 'Belirtilmemiş')}</div></div><div class="field"><div class="label">Kategori</div><div class="value">${escapeHtml(tx.category || '—')}</div></div><div class="field"><div class="label">Ödeyen / Teslim Alan</div><div class="value">${escapeHtml(partyName)}</div></div><div class="field"><div class="label">Ödeme Kanalı</div><div class="value">${escapeHtml(getReceiptChannel(tx))}</div></div><div class="field"><div class="label">Açıklama</div><div class="value">${escapeHtml(tx.description || '—')}</div></div><div class="field"><div class="label">Referans</div><div class="value">${escapeHtml(getReceiptReference(tx))}</div></div></section><div class="amount"><span>Tutar</span><span>${escapeHtml(amountText)}</span></div><div class="words">Yalnız <strong>${escapeHtml(amountText)}</strong> tutarında ${tx.type === 'GIDER' || tx.type === 'ODEME' || tx.type === 'MAAS_ODEME' || tx.type === 'AVANS' ? 'ödeme yapılmıştır.' : 'tahsilat yapılmıştır.'}</div><div class="signatures"><div>Teslim Eden / İmza</div><div>Teslim Alan / İmza</div></div><div class="foot">Bu makbuz programdaki işlem kaydından oluşturulmuştur.</div></article>
+</style></head><body><article class="receipt"><header class="top"><div><div class="company">${escapeHtml(companyName)}</div><div class="sub">Makbuz</div></div><div><div class="tit
+le">${escapeHtml(getReceiptTitle(tx))}</div><div class="sub">${escapeHtml(formatDate(tx.date))}</div></div></header><section class="info"><div class="field"><div class="label">Belge / Makbuz No</div><div class="value">${escapeHtml(tx.documentNo || 'Belirtilmemiş')}</div></div><div class="field"><div class="label">Kategori</div><div class="value">${escapeHtml(tx.category || '—')}</div></div><div class="field"><div class="label">Ödeyen / Teslim Alan</div><div class="value">${escapeHtml(partyName)}</div></div><div class="field"><div class="label">Ödeme Kanalı</div><div class="value">${escapeHtml(getReceiptChannel(tx))}</div></div><div class="field"><div class="label">Açıklama</div><div class="value">${escapeHtml(tx.description || '—')}</div></div><div class="field"><div class="label">Referans</div><div class="value">${escapeHtml(getReceiptReference(tx))}</div></div></section><div class="amount"><span>Tutar</span><span>${escapeHtml(amountText)}</span></div><div class="words">Yalnız <strong>${escapeHtml(amountText)}</strong> tutarında ${tx.type === 'GIDER' || tx.type === 'ODEME' || tx.type === 'MAAS_ODEME' || tx.type === 'AVANS' ? 'ödeme yapılmıştır.' : 'tahsilat yapılmıştır.'}</div><div class="signatures"><div>Teslim Eden / İmza</div><div>Teslim Alan / İmza</div></div><div class="foot">Bu makbuz programdaki işlem kaydından oluşturulmuştur.</div></article>
 
 
 </body></html>`;
@@ -11788,6 +11974,13 @@ html[data-profinans-theme="light"] #mainContent.pf-planpro-fullbleed > section {
             `;
         }
 
+        function syncGGTypeVisual(selectId) {
+            const el = document.getElementById(selectId);
+            if (!el) return;
+            const income = el.value === 'GELIR';
+            el.className = `w-full rounded-xl px-3 py-2 font-extrabold outline-none focus:ring-2 focus:ring-offset-1 ${income ? 'border-2 border-emerald-400 bg-emerald-50 text-emerald-800 focus:ring-emerald-500' : 'border-2 border-rose-400 bg-rose-50 text-rose-800 focus:ring-rose-500'}`;
+        }
+
         function openGelirGiderModal(defaultType = 'GELIR', preferredChannel = '') {
             const cats = getActiveCategories(defaultType === 'GELIR' ? 'income' : 'expense');
 
@@ -11798,10 +11991,10 @@ html[data-profinans-theme="light"] #mainContent.pf-planpro-fullbleed > section {
                 </div>
                 <form onsubmit="submitGelirGider(event)" class="p-5 space-y-4 text-xs ${defaultType === 'GELIR' ? 'border-t-4 border-emerald-500 bg-emerald-50/30' : 'border-t-4 border-rose-500 bg-rose-50/30'}">
                     <div class="grid grid-cols-2 gap-3">
-                        <div><label class="block font-semibold text-slate-700 mb-1">Tarih *</label><input type="date" id="ggDate" required value="${getRelativeDate(0)}" class="w-full border border-slate-300 rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500"></div>
+                        <div><label for="ggDate" class="block font-extrabold text-indigo-900 mb-1"><i class="fa-solid fa-calendar-days mr-1"></i> TARİH *</label><input type="date" id="ggDate" required value="${getRelativeDate(0)}" class="w-full border-2 border-indigo-300 bg-indigo-50 rounded-xl px-3 py-2.5 font-semibold text-indigo-950 outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"></div>
                         <div>
-                            <label class="block font-semibold text-slate-700 mb-1">İşlem Türü *</label>
-                            <select id="ggType" onchange="syncGGCategoryOptions()" class="w-full border border-slate-300 rounded-xl px-3 py-2 bg-white outline-none focus:ring-2 focus:ring-indigo-500">
+                            <label class="block font-extrabold text-slate-800 mb-1">İşlem Türü *</label>
+                            <select id="ggType" onchange="syncGGCategoryOptions(); syncGGTypeVisual('ggType')" class="w-full rounded-xl px-3 py-2 font-extrabold outline-none focus:ring-2 focus:ring-offset-1 ${defaultType === 'GELIR' ? 'border-2 border-emerald-400 bg-emerald-50 text-emerald-800 focus:ring-emerald-500' : 'border-2 border-rose-400 bg-rose-50 text-rose-800 focus:ring-rose-500'}">
                                 <option value="${defaultType === 'GIDER' ? 'GIDER' : 'GELIR'}" selected>${defaultType === 'GIDER' ? 'Gider (-)' : 'Gelir (+)'}</option>
                             </select>
                         </div>
@@ -11816,7 +12009,7 @@ html[data-profinans-theme="light"] #mainContent.pf-planpro-fullbleed > section {
                             </div>
                             <select id="ggCat" class="hidden" tabindex="-1" aria-hidden="true"><option value="">Kategori seçin</option>${categoryOptionMarkup(cats)}</select>
                         </div>
-                        <div><label class="block font-semibold text-slate-700 mb-1">Belge No</label><input type="text" id="ggDocumentNo" placeholder="Fatura / makbuz numarası" class="w-full border border-slate-300 rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500"></div>
+                        <div><label class="block font-semibold text-slate-700 mb-1">Belge No</label><input type="text" id="ggDocumentNo" placeholder="Fatura / makbuz numarası" class="w-full border rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500 !border-slate-300 shadow-none"></div>
                     </div>
                     <div class="sm:col-span-2"><label class="block font-semibold text-slate-700 mb-1">Açıklama *</label><input type="text" id="ggDesc" required placeholder="Fatura, fiş veya işlem açıklaması..." class="w-full border border-slate-300 rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500"></div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:col-span-2">
@@ -12077,7 +12270,7 @@ html[data-profinans-theme="light"] #mainContent.pf-planpro-fullbleed > section {
                 <form onsubmit="submitGelirGiderEdit(event, '${tx.id}')" class="p-5 space-y-4 text-xs">
                     <div class="grid grid-cols-2 gap-3">
                         <div><label class="block font-semibold text-slate-700 mb-1">Tarih</label><input type="date" id="ggeDate" required value="${escapeHtml(tx.date || '')}" class="w-full border border-slate-300 rounded-xl px-3 py-2"></div>
-                        <div><label class="block font-semibold text-slate-700 mb-1">İşlem Türü</label><select id="ggeType" onchange="syncGGEditCategoryOptions()" class="w-full border border-slate-300 rounded-xl px-3 py-2 bg-white"><option value="GELIR" ${tx.type === 'GELIR' ? 'selected' : ''}>Gelir</option><option value="GIDER" ${tx.type === 'GIDER' ? 'selected' : ''}>Gider</option></select></div>
+                        <div><label class="block font-extrabold text-slate-800 mb-1">İşlem Türü</label><select id="ggeType" onchange="syncGGEditCategoryOptions(); syncGGTypeVisual('ggeType')" class="w-full rounded-xl px-3 py-2 font-extrabold outline-none focus:ring-2 focus:ring-offset-1 ${tx.type === 'GELIR' ? 'border-2 border-emerald-400 bg-emerald-50 text-emerald-800 focus:ring-emerald-500' : 'border-2 border-rose-400 bg-rose-50 text-rose-800 focus:ring-rose-500'}"><option value="GELIR" ${tx.type === 'GELIR' ? 'selected' : ''}>Gelir</option><option value="GIDER" ${tx.type === 'GIDER' ? 'selected' : ''}>Gider</option></select></div>
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:col-span-2">
                         <div>
@@ -12089,10 +12282,10 @@ html[data-profinans-theme="light"] #mainContent.pf-planpro-fullbleed > section {
                             </div>
                             <select id="ggeCat" class="hidden" tabindex="-1" aria-hidden="true"><option value="">Kategori seçin</option>${categoryOptionMarkup(categoryList, tx.category)}</select>
                         </div>
-                        <div><label class="block font-semibold text-slate-700 mb-1">Belge No</label><input id="ggeDocumentNo" value="${escapeHtml(tx.documentNo || '')}" placeholder="Fatura / makbuz numarası" class="w-full border border-slate-300 rounded-xl px-3 py-2"></div>
+                        <div><label class="block font-semibold text-slate-700 mb-1">Belge No</label><input id="ggeDocumentNo" value="${escapeHtml(tx.documentNo || '')}" placeholder="Fatura / makbuz numarası" class="w-full border rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500 !border-slate-300 shadow-none"></div>
                     </div>
                     <div class="sm:col-span-2"><label class="block font-semibold text-slate-700 mb-1">Açıklama</label><input id="ggeDesc" required value="${escapeHtml(tx.description || '')}" class="w-full border border-slate-300 rounded-xl px-3 py-2"></div>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:col-span-2"><div><label class="block font-semibold text-slate-700 mb-1">Tutar (TL)</label><input type="number" min="0.01" step="0.01" id="ggeAmt" required value="${Math.abs(Number(tx.amount) || 0)}" class="w-full border border-slate-300 rounded-xl px-3 py-2"></div><div><label class="block font-semibold text-slate-700 mb-1">Referans</label><input id="ggeReference" value="${escapeHtml(tx.reference || '')}" placeholder="İşlem referansı" class="w-full border border-slate-300 rounded-xl px-3 py-2"></div></div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:col-span-2"><div><label class="block font-semibold text-slate-700 mb-1">Tutar (TL)</label><input type="number" min="0.01" step="0.01" id="ggeAmt" required value="${Math.abs(Number(tx.amount) || 0)}" class="w-full border border-slate-300 rounded-xl px-3 py-2"></div><div><label class="block font-semibold text-slate-700 mb-1">Referans</label><input id="ggeReference" value="${escapeHtml(tx.reference || '')}" placeholder="İşlem referansı" class="w-full border border-slate-300 rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500"></div></div>
                     <div class="rounded-xl border-2 border-indigo-200 bg-indigo-50 p-3"><label class="block font-bold text-indigo-900 mb-1"><i class="fa-solid fa-wallet mr-1"></i> ÖDEME / TAHSİLAT KANALI</label><select id="ggeChannel" required class="w-full border border-indigo-300 rounded-xl px-3 py-2 bg-white font-semibold">
                         ${appState.kasalar.map(k => `<option value="KASA:${k.id}" ${channelValue === `KASA:${k.id}` ? 'selected' : ''}>Kasa: ${escapeHtml(k.name)} (${k.currency})</option>`).join('')}
                         ${appState.bankalar.map(b => `<option value="BANKA:${b.id}" ${channelValue === `BANKA:${b.id}` ? 'selected' : ''}>Banka: ${escapeHtml(b.bankName)} (${b.currency})</option>`).join('')}
@@ -12101,6 +12294,7 @@ html[data-profinans-theme="light"] #mainContent.pf-planpro-fullbleed > section {
                     <div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-100">İptal</button><button class="px-4 py-2 rounded-xl bg-indigo-600 text-white font-semibold">Değişiklikleri Kaydet</button></div>
                 </form>`);
             initializeGGCategoryPicker('ggeCat', tx.category);
+            syncGGTypeVisual('ggeType');
         }
 
         function syncGGEditCategoryOptions() {
