@@ -2436,6 +2436,149 @@ html[data-profinans-theme="light"] #mainContent a[class*="bg-indigo-"]{
 }
 </style>
 
+
+<style id="profinans-all-modules-card-design">
+/* Ortak kart tasarımı: belirgin kenarlık, yumuşak gölge ve tema rengi.
+   Kendi semantik arka planı olan Kasa/Döviz kartları bu kuralların dışında tutulur. */
+#mainContent:not(.pf-planpro-fullbleed) .bg-white.rounded-2xl,
+#mainContent:not(.pf-planpro-fullbleed) .bg-white.rounded-xl,
+#mainContent:not(.pf-planpro-fullbleed) .bg-white.rounded-lg,
+#mainContent:not(.pf-planpro-fullbleed) .rounded-2xl.border:not([class*="bg-emerald-950"]):not([class*="bg-amber-950"]):not([class*="bg-sky-950"]):not([class*="bg-violet-950"]),
+#mainContent:not(.pf-planpro-fullbleed) .rounded-xl.border:not([class*="bg-emerald-950"]):not([class*="bg-amber-950"]):not([class*="bg-sky-950"]):not([class*="bg-violet-950"]) {
+  border:1px solid color-mix(in srgb,var(--pf-accent) 32%,#cbd5e1)!important;
+  box-shadow:0 6px 18px rgba(15,23,42,.10),0 1px 3px rgba(15,23,42,.05)!important;
+  transition:border-color .18s ease,box-shadow .18s ease,background-color .18s ease;
+}
+html[data-profinans-theme="light"] #mainContent:not(.pf-planpro-fullbleed) .bg-white.rounded-2xl,
+html[data-profinans-theme="light"] #mainContent:not(.pf-planpro-fullbleed) .bg-white.rounded-xl,
+html[data-profinans-theme="light"] #mainContent:not(.pf-planpro-fullbleed) .bg-white.rounded-lg,
+html[data-profinans-theme="light"] #mainContent:not(.pf-planpro-fullbleed) .rounded-2xl.border:not([class*="bg-emerald-950"]):not([class*="bg-amber-950"]):not([class*="bg-sky-950"]):not([class*="bg-violet-950"]),
+html[data-profinans-theme="light"] #mainContent:not(.pf-planpro-fullbleed) .rounded-xl.border:not([class*="bg-emerald-950"]):not([class*="bg-amber-950"]):not([class*="bg-sky-950"]):not([class*="bg-violet-950"]) {
+  background:linear-gradient(145deg,#fff 0%,color-mix(in srgb,var(--pf-accent) 5%,#fff) 100%)!important;
+  border-color:color-mix(in srgb,var(--pf-accent) 38%,#cbd5e1)!important;
+  color:#1e293b;
+}
+html[data-profinans-theme="light"] #mainContent:not(.pf-planpro-fullbleed) .bg-white.rounded-2xl:hover,
+html[data-profinans-theme="light"] #mainContent:not(.pf-planpro-fullbleed) .bg-white.rounded-xl:hover,
+html[data-profinans-theme="light"] #mainContent:not(.pf-planpro-fullbleed) .rounded-2xl.border:not([class*="bg-emerald-950"]):not([class*="bg-amber-950"]):not([class*="bg-sky-950"]):not([class*="bg-violet-950"]):hover,
+html[data-profinans-theme="light"] #mainContent:not(.pf-planpro-fullbleed) .rounded-xl.border:not([class*="bg-emerald-950"]):not([class*="bg-amber-950"]):not([class*="bg-sky-950"]):not([class*="bg-violet-950"]):hover {
+  border-color:color-mix(in srgb,var(--pf-accent) 58%,#94a3b8)!important;
+  box-shadow:0 10px 24px rgba(15,23,42,.13)!important;
+}
+html[data-profinans-theme="dark"] #mainContent:not(.pf-planpro-fullbleed) .bg-white.rounded-2xl,
+html[data-profinans-theme="dark"] #mainContent:not(.pf-planpro-fullbleed) .bg-white.rounded-xl,
+html[data-profinans-theme="dark"] #mainContent:not(.pf-planpro-fullbleed) .bg-white.rounded-lg,
+html[data-profinans-theme="dark"] #mainContent:not(.pf-planpro-fullbleed) .rounded-2xl.border:not([class*="bg-emerald-950"]):not([class*="bg-amber-950"]):not([class*="bg-sky-950"]):not([class*="bg-violet-950"]),
+html[data-profinans-theme="dark"] #mainContent:not(.pf-planpro-fullbleed) .rounded-xl.border:not([class*="bg-emerald-950"]):not([class*="bg-amber-950"]):not([class*="bg-sky-950"]):not([class*="bg-violet-950"]) {
+  background:linear-gradient(145deg,color-mix(in srgb,var(--pf-accent) 17%,#1e293b),color-mix(in srgb,var(--pf-accent) 9%,#111827))!important;
+  color:#f1f5f9!important;
+  border-color:color-mix(in srgb,var(--pf-accent) 48%,#475569)!important;
+  box-shadow:0 7px 20px rgba(0,0,0,.25)!important;
+}
+#mainContent:not(.pf-planpro-fullbleed) table{border-collapse:separate;border-spacing:0}
+#mainContent:not(.pf-planpro-fullbleed) thead th{
+  border-bottom:1px solid color-mix(in srgb,var(--pf-accent) 34%,#cbd5e1)!important;
+}
+html[data-profinans-theme="light"] #mainContent:not(.pf-planpro-fullbleed) thead th{
+  background:color-mix(in srgb,var(--pf-accent) 13%,#f8fafc)!important;
+}
+html[data-profinans-theme="dark"] #mainContent:not(.pf-planpro-fullbleed) thead th{
+  background:color-mix(in srgb,var(--pf-accent) 28%,#26364d)!important;color:#f8fafc!important;
+}
+html[data-profinans-theme="light"] #mainContent:not(.pf-planpro-fullbleed) input:not([type=checkbox]):not([type=radio]):not([type=file]),
+html[data-profinans-theme="light"] #mainContent:not(.pf-planpro-fullbleed) select,
+html[data-profinans-theme="light"] #mainContent:not(.pf-planpro-fullbleed) textarea{
+  border-color:color-mix(in srgb,var(--pf-accent) 28%,#cbd5e1)!important;
+  box-shadow:inset 0 1px 2px rgba(15,23,42,.03);
+}
+html[data-profinans-theme="dark"] #mainContent:not(.pf-planpro-fullbleed) input:not([type=checkbox]):not([type=radio]):not([type=file]),
+html[data-profinans-theme="dark"] #mainContent:not(.pf-planpro-fullbleed) select,
+html[data-profinans-theme="dark"] #mainContent:not(.pf-planpro-fullbleed) textarea{
+  background:color-mix(in srgb,var(--pf-accent) 8%,#111c2e)!important;
+  border-color:color-mix(in srgb,var(--pf-accent) 34%,#475569)!important;color:#f8fafc!important;
+}
+</style>
+
+
+<style id="profinans-preserve-semantic-colored-cards">
+/* Kasa/döviz gibi kendi renkli yüzeyini ve beyaz metnini kullanan kartları ortak
+   beyaz kart stilinden ayrı tut. */
+#mainContent [class*="bg-emerald-950"],
+#mainContent [class*="bg-amber-950"],
+#mainContent [class*="bg-sky-950"],
+#mainContent [class*="bg-violet-950"]{
+  color:#fff!important;
+  box-shadow:0 7px 20px rgba(15,23,42,.14)!important;
+}
+#mainContent [class*="bg-emerald-950"]{background-color:#064e3b!important;border-color:#065f46!important}
+#mainContent [class*="bg-amber-950"]{background-color:#78350f!important;border-color:#92400e!important}
+#mainContent [class*="bg-sky-950"]{background-color:#0c4a6e!important;border-color:#075985!important}
+#mainContent [class*="bg-violet-950"]{background-color:#4c1d95!important;border-color:#5b21b6!important}
+</style>
+
+
+<style id="profinans-sidebar-menu-management-emphasis">
+/* Ayarlar içindeki Yan Menü Yönetimi ayrı ve kolay fark edilen bir kontrol alanı olsun. */
+#settingsPage .settings-menu-panel{
+  position:relative!important;
+  border:2px solid color-mix(in srgb,var(--pf-accent) 58%,#93c5fd)!important;
+  border-radius:26px!important;
+  padding:clamp(18px,2.2vw,28px)!important;
+  background:linear-gradient(135deg,
+    color-mix(in srgb,var(--pf-accent) 12%,#ffffff),
+    #ffffff 48%,
+    color-mix(in srgb,var(--pf-accent) 7%,#eff6ff))!important;
+  box-shadow:0 14px 34px rgba(37,99,235,.13),0 3px 8px rgba(15,23,42,.07)!important;
+}
+#settingsPage .settings-menu-panel:before{
+  content:"MENÜ KİŞİSELLEŞTİRME";
+  display:inline-flex;
+  align-items:center;
+  margin:-2px 0 14px;
+  padding:6px 11px;
+  border-radius:999px;
+  background:color-mix(in srgb,var(--pf-accent) 14%,#fff);
+  color:var(--pf-accent);
+  border:1px solid color-mix(in srgb,var(--pf-accent) 35%,#bfdbfe);
+  font-size:10px;
+  font-weight:900;
+  letter-spacing:.09em;
+}
+#settingsPage .settings-menu-panel h2{font-size:clamp(18px,1.5vw,21px)!important;font-weight:900!important;color:#0f172a!important}
+#settingsPage .settings-menu-panel .settings-menu-icon{width:48px!important;height:48px!important;border-radius:16px!important}
+#settingsPage #sidebarMenuManager>div{
+  min-height:66px;
+  border:1px solid color-mix(in srgb,var(--pf-accent) 28%,#cbd5e1)!important;
+  border-radius:16px!important;
+  background:linear-gradient(110deg,#fff,color-mix(in srgb,var(--pf-accent) 5%,#f8fafc))!important;
+  box-shadow:0 3px 9px rgba(15,23,42,.06)!important;
+}
+#settingsPage #sidebarMenuManager>div:hover{
+  border-color:color-mix(in srgb,var(--pf-accent) 55%,#94a3b8)!important;
+  box-shadow:0 7px 16px rgba(15,23,42,.10)!important;
+}
+#settingsPage #sidebarMenuManager>div>div:nth-child(2)>div:first-child{font-weight:850!important;color:#172554!important}
+#settingsPage #sidebarMenuManager button:not(:disabled){background:#fff!important;border:1px solid #cbd5e1!important;color:#334155!important}
+#settingsPage #sidebarMenuManager button:not(:disabled):hover{background:var(--pf-accent-soft)!important;color:var(--pf-accent)!important}
+html[data-profinans-theme="dark"] #settingsPage .settings-menu-panel{
+  background:linear-gradient(135deg,color-mix(in srgb,var(--pf-accent) 20%,#0f172a),#111827 55%,#0b1220)!important;
+  border-color:color-mix(in srgb,var(--pf-accent) 58%,#475569)!important;
+  box-shadow:0 16px 38px rgba(0,0,0,.28)!important;
+}
+html[data-profinans-theme="dark"] #settingsPage .settings-menu-panel:before{
+  background:color-mix(in srgb,var(--pf-accent) 24%,#111827);
+  color:#e0e7ff;border-color:color-mix(in srgb,var(--pf-accent) 55%,#475569);
+}
+html[data-profinans-theme="dark"] #settingsPage .settings-menu-panel h2{color:#f8fafc!important}
+html[data-profinans-theme="dark"] #settingsPage #sidebarMenuManager>div{
+  background:linear-gradient(110deg,#172235,color-mix(in srgb,var(--pf-accent) 12%,#111827))!important;
+  border-color:color-mix(in srgb,var(--pf-accent) 38%,#475569)!important;
+  box-shadow:0 4px 12px rgba(0,0,0,.22)!important;
+}
+html[data-profinans-theme="dark"] #settingsPage #sidebarMenuManager>div>div:nth-child(2)>div:first-child{color:#f1f5f9!important}
+html[data-profinans-theme="dark"] #settingsPage #sidebarMenuManager button:not(:disabled){background:#1e293b!important;border-color:#475569!important;color:#e2e8f0!important}
+</style>
+
 </head>
 <body class="auth-locked text-slate-800 antialiased selection:bg-indigo-600 selection:text-white"><section id="authGate" class="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950 p-4"><div class="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl"><h1 id="authTitle" class="text-center text-2xl font-bold"></h1><p id="authDescription" class="my-3 text-center text-sm text-slate-500"></p><div class="mb-4 grid grid-cols-2 gap-2"><button id="authSelectExcel" type="button" class="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-bold text-emerald-800 hover:bg-emerald-100"><i class="fa-solid fa-folder-open mb-1 block text-lg"></i>Mevcut Excel'i Seç</button><button id="authCreateExcel" type="button" class="rounded-xl border border-indigo-200 bg-indigo-50 p-3 text-xs font-bold text-indigo-800 hover:bg-indigo-100"><i class="fa-solid fa-file-circle-plus mb-1 block text-lg"></i>Yeni Excel Oluştur</button></div><button id="authReconnectExcel" type="button" class="mb-3 hidden w-full rounded-xl border border-sky-200 bg-sky-50 p-3 text-xs font-bold text-sky-800 hover:bg-sky-100"><i class="fa-solid fa-rotate mr-1"></i>Son Bağlı Excel Dosyasına Yeniden Bağlan</button><p id="authExcelStatus" class="mb-3 rounded-lg bg-slate-50 px-3 py-2 text-center text-xs text-slate-500">Devam etmek için önce Excel dosyanı seç veya yeni dosya oluştur.</p><form id="authForm" class="space-y-4 hidden"><label class="block text-sm">Şifre<input id="authPassword" type="password" required minlength="8" class="mt-2 w-full rounded-xl border p-3"></label><label id="authConfirmWrap" class="hidden block text-sm">Şifreyi tekrar girin<input id="authConfirm" type="password" minlength="8" class="mt-2 w-full rounded-xl border p-3"></label><p id="authError" class="hidden text-sm text-rose-600"></p><button id="authSubmit" class="w-full rounded-xl bg-indigo-600 p-3 font-bold text-white">Giriş Yap</button></form><p class="mt-4 text-xs leading-5 text-slate-400">Her cihazda kendi Excel dosyanı seçebilirsin. Kayıtların bu dosyaya yazılır; cihazlar arasında otomatik eşitleme yapılmaz.</p></div></section>
 

@@ -2,7 +2,7 @@
 
 // ProFinans çevrimdışı uygulama kabuğu.
 // Sürüm değiştiğinde eski uygulama kabukları etkinleştirme sırasında temizlenir.
-const CACHE_NAME = 'profinans-settings-theme-bottom-v2-settings-light-v1-settings-theme-final-hero-darkmode-exit-confirm-v1-exit-dialog-polished-header-button-size-planpro-initial-theme-main-area-theme';
+const CACHE_NAME = 'profinans-settings-theme-bottom-v2-settings-light-v1-settings-theme-final-hero-darkmode-exit-confirm-v1-exit-dialog-polished-header-button-size-planpro-initial-theme-main-area-theme-all-modules-cards-card-visibility-fix-card-emphasis-restored-menu-panel-emphasis';
 const APP_URL = new URL('./index.html', self.registration.scope).href;
 const APP_SHELL = [
   './index.html',
