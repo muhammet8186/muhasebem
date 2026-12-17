@@ -2356,6 +2356,86 @@ html[data-profinans-theme="dark"] #programExitDialog #programExitStatus{color:#9
 }
 </style>
 
+
+<style id="profinans-main-area-color-theme">
+/* Orta çalışma alanı seçili renk temasını hem açık hem koyu modda takip eder.
+   Finansal durum renkleri (alacak/borç/ödendi vb.) özellikle korunur. */
+html[data-profinans-theme="light"] #mainContent{
+  background:linear-gradient(180deg,color-mix(in srgb,var(--pf-accent) 3%,#f8fafc),#f8fafc 38%)!important;
+}
+html[data-profinans-theme="light"] #mainContent .bg-white,
+html[data-profinans-theme="light"] #mainContent .bg-white\/95,
+html[data-profinans-theme="light"] #mainContent .bg-white\/90,
+html[data-profinans-theme="light"] #mainContent .bg-slate-50,
+html[data-profinans-theme="light"] #mainContent .bg-gray-50{
+  background-color:color-mix(in srgb,var(--pf-accent) 5%,#ffffff)!important;
+}
+html[data-profinans-theme="light"] #mainContent .border-slate-100,
+html[data-profinans-theme="light"] #mainContent .border-slate-200,
+html[data-profinans-theme="light"] #mainContent .border-gray-100,
+html[data-profinans-theme="light"] #mainContent .border-gray-200{
+  border-color:color-mix(in srgb,var(--pf-accent) 22%,#dbe3ef)!important;
+}
+html[data-profinans-theme="light"] #mainContent thead,
+html[data-profinans-theme="light"] #mainContent thead tr,
+html[data-profinans-theme="light"] #mainContent th{
+  background-color:color-mix(in srgb,var(--pf-accent) 13%,#ffffff)!important;
+  border-color:color-mix(in srgb,var(--pf-accent) 28%,#cbd5e1)!important;
+  color:#1e293b!important;
+}
+html[data-profinans-theme="light"] #mainContent .section-title,
+html[data-profinans-theme="light"] #mainContent [data-section-header="true"]{
+  border-color:color-mix(in srgb,var(--pf-accent) 28%,#dbe3ef)!important;
+}
+html[data-profinans-theme="dark"] #mainContent{
+  background:linear-gradient(180deg,color-mix(in srgb,var(--pf-accent) 11%,#0b1220),#0b1220 52%)!important;
+}
+html[data-profinans-theme="dark"] #mainContent .bg-white,
+html[data-profinans-theme="dark"] #mainContent .bg-white\/95,
+html[data-profinans-theme="dark"] #mainContent .bg-white\/90{
+  background-color:color-mix(in srgb,var(--pf-accent) 15%,#172235)!important;
+  border-color:color-mix(in srgb,var(--pf-accent) 34%,#334155)!important;
+}
+html[data-profinans-theme="dark"] #mainContent .bg-slate-50,
+html[data-profinans-theme="dark"] #mainContent .bg-gray-50,
+html[data-profinans-theme="dark"] #mainContent .bg-slate-100,
+html[data-profinans-theme="dark"] #mainContent .bg-gray-100{
+  background-color:color-mix(in srgb,var(--pf-accent) 18%,#1e293b)!important;
+}
+html[data-profinans-theme="dark"] #mainContent .border-slate-100,
+html[data-profinans-theme="dark"] #mainContent .border-slate-200,
+html[data-profinans-theme="dark"] #mainContent .border-slate-300,
+html[data-profinans-theme="dark"] #mainContent .border-gray-100,
+html[data-profinans-theme="dark"] #mainContent .border-gray-200,
+html[data-profinans-theme="dark"] #mainContent .border-gray-300{
+  border-color:color-mix(in srgb,var(--pf-accent) 35%,#334155)!important;
+}
+html[data-profinans-theme="dark"] #mainContent thead,
+html[data-profinans-theme="dark"] #mainContent thead tr,
+html[data-profinans-theme="dark"] #mainContent th{
+  background-color:color-mix(in srgb,var(--pf-accent) 30%,#26364d)!important;
+  border-color:color-mix(in srgb,var(--pf-accent) 42%,#475569)!important;
+  color:#f8fafc!important;
+}
+html[data-profinans-theme="dark"] #mainContent tbody tr{
+  background-color:color-mix(in srgb,var(--pf-accent) 9%,#172235)!important;
+}
+html[data-profinans-theme="dark"] #mainContent tbody tr:nth-child(even){
+  background-color:color-mix(in srgb,var(--pf-accent) 13%,#1b2940)!important;
+}
+html[data-profinans-theme="dark"] #mainContent input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+html[data-profinans-theme="dark"] #mainContent select,
+html[data-profinans-theme="dark"] #mainContent textarea{
+  background-color:color-mix(in srgb,var(--pf-accent) 8%,#111c2e)!important;
+  border-color:color-mix(in srgb,var(--pf-accent) 30%,#475569)!important;
+  color:#f8fafc!important;
+}
+html[data-profinans-theme="light"] #mainContent button[class*="bg-indigo-"],
+html[data-profinans-theme="light"] #mainContent a[class*="bg-indigo-"]{
+  border-color:var(--pf-accent)!important;
+}
+</style>
+
 </head>
 <body class="auth-locked text-slate-800 antialiased selection:bg-indigo-600 selection:text-white"><section id="authGate" class="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950 p-4"><div class="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl"><h1 id="authTitle" class="text-center text-2xl font-bold"></h1><p id="authDescription" class="my-3 text-center text-sm text-slate-500"></p><div class="mb-4 grid grid-cols-2 gap-2"><button id="authSelectExcel" type="button" class="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-bold text-emerald-800 hover:bg-emerald-100"><i class="fa-solid fa-folder-open mb-1 block text-lg"></i>Mevcut Excel'i Seç</button><button id="authCreateExcel" type="button" class="rounded-xl border border-indigo-200 bg-indigo-50 p-3 text-xs font-bold text-indigo-800 hover:bg-indigo-100"><i class="fa-solid fa-file-circle-plus mb-1 block text-lg"></i>Yeni Excel Oluştur</button></div><button id="authReconnectExcel" type="button" class="mb-3 hidden w-full rounded-xl border border-sky-200 bg-sky-50 p-3 text-xs font-bold text-sky-800 hover:bg-sky-100"><i class="fa-solid fa-rotate mr-1"></i>Son Bağlı Excel Dosyasına Yeniden Bağlan</button><p id="authExcelStatus" class="mb-3 rounded-lg bg-slate-50 px-3 py-2 text-center text-xs text-slate-500">Devam etmek için önce Excel dosyanı seç veya yeni dosya oluştur.</p><form id="authForm" class="space-y-4 hidden"><label class="block text-sm">Şifre<input id="authPassword" type="password" required minlength="8" class="mt-2 w-full rounded-xl border p-3"></label><label id="authConfirmWrap" class="hidden block text-sm">Şifreyi tekrar girin<input id="authConfirm" type="password" minlength="8" class="mt-2 w-full rounded-xl border p-3"></label><p id="authError" class="hidden text-sm text-rose-600"></p><button id="authSubmit" class="w-full rounded-xl bg-indigo-600 p-3 font-bold text-white">Giriş Yap</button></form><p class="mt-4 text-xs leading-5 text-slate-400">Her cihazda kendi Excel dosyanı seçebilirsin. Kayıtların bu dosyaya yazılır; cihazlar arasında otomatik eşitleme yapılmaz.</p></div></section>
 
