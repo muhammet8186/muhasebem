@@ -2,7 +2,7 @@
 
 // ProFinans çevrimdışı uygulama kabuğu.
 // Sürüm değiştiğinde eski uygulama kabukları etkinleştirme sırasında temizlenir.
-const CACHE_NAME = 'profinans-settings-theme-bottom-v2-settings-light-v1-settings-theme-final-hero-darkmode-exit-confirm-v1-exit-dialog-polished-header-button-size-planpro-initial-theme-main-area-theme-all-modules-cards-card-visibility-fix-card-emphasis-restored-menu-panel-emphasis-mobile-mixed-buttons-menu-layout-v2';
+const CACHE_NAME = 'profinans-settings-theme-bottom-v2-settings-light-v1-settings-theme-final-hero-darkmode-exit-confirm-v1-exit-dialog-polished-header-button-size-planpro-initial-theme-main-area-theme-all-modules-cards-card-visibility-fix-card-emphasis-restored-menu-panel-emphasis-mobile-mixed-buttons-menu-layout-v2-tr-money-format-v1-sidebar-order-fixed-cariler-vehicle-compact-v1-vehicle-form-match-v3-vehicle-record-layout-v1-receipt-history-columns-v1-admin-makbuz-delete-v1-task-excel-fields-v1-modal-opaque-v1-planpro-header-right-v1-cash-bank-four-cards-v1-planpro-header-right-final-v2-planpro-header-edge-right-v3-vehicle-edit-filter-four-cards-v1-task-cards-four-columns-v1-notes-four-column-v1-section-typography-normalized-v1-global-typography-v1-match-cari-typography-v2-logo-token-only-clean-v2';
 const APP_URL = new URL('./index.html', self.registration.scope).href;
 const APP_SHELL = [
   './index.html',
