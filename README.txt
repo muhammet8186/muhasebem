@@ -31,3 +31,12 @@ Not: Bu paket statik / sozdizimi ve dosya butunlugu kontrollerinden gecirilmisti
 Tum muhasebe senaryolari, farkli cihazlardaki dosya izinleri ve gercek kullanici
 is akislari icin ayri saha testi gerekir. Finansal verilerle kullanmadan once test
 verisiyle kaydetme, kapatip yeniden acma ve yedekten geri yukleme adimlarini deneyin.
+
+
+Yeni makbuz firma/seri takibi
+-----------------------------
+- Makbuz grubu taniminda firma adi tutulur.
+- Gelir/Gider ve cari tahsilat/odeme kayitlarinda firma ve seri secilebilir.
+- Firma secimi yalnizca acik uygulama oturumunda bellekte tutulur; yeniden acilista sifirlanir.
+- Ayni makbuz numarasi farkli firmalarda veya farkli serilerde kullanilabilir.
+- Ayni firma + seri + numara tekrarinda uyari verilir.
