@@ -2842,7 +2842,7 @@ ss="auth-locked text-slate-800 antialiased selection:bg-indigo-600 selection:tex
                     </div>
                     <div class="sidebar-brand-copy min-w-0">
                         <span class="text-white font-bold text-base tracking-tight block truncate">ProFinans</span>
-                        <span class="text-[10px] text-emerald-400 font-semibold tracking-wider uppercase block truncate">Ön Muhasebe & Finans</span>
+                        <span class="text-[10px] text-emerald-400 font-semibold tracking-wider uppercase block truncate">Ön Muhasebe</span>
                     </div>
                 </div>
                 <button id="sidebarCollapseBtn" onclick="toggleSidebarCollapsed()" class="hidden lg:inline-flex text-slate-400 hover:text-white p-1.5 rounded-lg" aria-label="Menüyü daralt" title="Menüyü daralt"><i id="sidebarCollapseIcon" class="fa-solid fa-angles-left"></i></button>
@@ -2898,7 +2898,7 @@ ss="auth-locked text-slate-800 antialiased selection:bg-indigo-600 selection:tex
 
 <button onclick="navigateTo('personel')" data-nav="personel" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium text-slate-300 hover:bg-slate-800/80 hover:text-white transition-all">
                     <i class="fa-solid fa-users-gear w-5 text-center text-purple-400"></i>
-                    <span>Personel & Maaş</span>
+                    <span>Personel</span>
                 </button>
 <button onclick="navigateTo('makbuzKontrol')" data-nav="makbuzKontrol" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium text-slate-300 hover:bg-slate-800/80 hover:text-white transition-all">
                     <i class="fa-solid fa-receipt w-5 text-center text-amber-400"></i><span>Makbuz Kontrol</span>
@@ -5218,7 +5218,7 @@ html[data-profinans-theme="light"] #mainContent.pf-planpro-fullbleed > section {
                 subtitle: 'Taksitli alacak ve borç vadelerini liste ve takvim üzerinden takip edin'
             },
             personel: {
-                title: 'Personel & Maaş',
+                title: 'Personel',
                 subtitle: 'Personel listesi, maaş tahakkuku, avans ve kasa/banka maaş ödemeleri'
             },
             gelirGider: {
@@ -5296,7 +5296,7 @@ html[data-profinans-theme="light"] #mainContent.pf-planpro-fullbleed > section {
         const SIDEBAR_MENU_DEFAULTS = [
             ['dashboard','Genel Bakış'],['kasalar','Kasa & Döviz'],['bankalar','Banka'],['cekSenet','Çek / Senet'],
             ['gelirGider','Gelir & Gider'],['alacaklar','Alacaklar'],['borclar','Borçlar'],['vadeTakip','Vade Takip'],
-            ['personel','Personel & Maaş'],['makbuzKontrol','Makbuz Kontrol'],['gayrimenkuller','Gayrimenkuller'],['araclar','Araçlar'],['demirbaslar','Demirbaşlar'],
+            ['personel','Personel'],['makbuzKontrol','Makbuz Kontrol'],['gayrimenkuller','Gayrimenkuller'],['araclar','Araçlar'],['demirbaslar','Demirbaşlar'],
             ['kategoriler','İşlem Kategorileri'],['raporlar','Raporlar'],['gorevler','Görev ve Notlar']
         ];
         function getSidebarMenuPrefs() {
@@ -11311,7 +11311,7 @@ le">${escapeHtml(getReceiptTitle(tx))}</div><div class="sub">${escapeHtml(format
             const accrualTotal = report.accruals.reduce((sum,row)=>sum+(Number(row.amount)||0),0);
             const paymentTotal = report.payments.reduce((sum,row)=>sum+(Number(row.salaryPaid)||0)+(Number(row.advance)||0),0);
             const remainingTotal = report.payments.reduce((sum,row)=>sum+(Number(row.remaining)||0),0);
-            return `<div id="reportPersonnelPanel" class="space-y-4" ${reportSectionTab === 'personnel' ? '' : 'hidden'}><div class="flex flex-wrap items-center justify-between gap-3"><div><h3 class="text-sm font-bold">Personel Raporu</h3><p class="mt-1 text-[11px] text-slate-500">Tüm dönemlerdeki personel tahakkukları, maaş ödemeleri, avanslar ve kalanlar. Genel rapor tarih filtresinden bağımsızdır; Excel/personel kartından gelen hareket geçmişi olmayan bakiyeler “Açılış” satırında gösterilir.</p></div><div class="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-2">${renderReportSearchBox('personnel','Personel adı veya rapor satırlarında ara...')}<button type="button" onclick="exportReportPersonnel()" class="rounded-lg bg-emerald-700 px-3 py-2 text-[11px] font-semibold text-white hover:bg-emerald-800"><i class="fa-solid fa-file-excel mr-1"></i>Excel İndir</button><button type="button" onclick="printReportPersonnel()" class="rounded-lg bg-slate-700 px-3 py-2 text-[11px] font-semibold text-white hover:bg-slate-800"><i class="fa-solid fa-print mr-1"></i>Yazdır</button></div></div><section class="grid grid-cols-1 gap-3 sm:grid-cols-3"><div class="rounded-xl border border-indigo-100 bg-indigo-50 p-4"><div class="text-[10px] font-semibold text-indigo-700">Toplam Tahakkuk</div><div class="mt-1 text-lg font-bold text-indigo-900">${formatMoney(accrualTotal,'TRY')}</div></div><div class="rounded-xl border border-rose-100 bg-rose-50 p-4"><div class="text-[10px] font-semibold text-rose-700">Maaş Ödemesi ve Avans</div><div class="mt-1 text-lg font-bold text-rose-900">${formatMoney(paymentTotal,'TRY')}</div></div><div class="rounded-xl border border-emerald-100 bg-emerald-50 p-4"><div class="text-[10px] font-semibold text-emerald-700">Kalan</div><div class="mt-1 text-lg font-bold text-emerald-900">${formatMoney(remainingTotal,'TRY')}</div></div></section>${renderReportPersonnelSection(report)}</div>`;
+            return `<div id="reportPersonnelPanel" class="space-y-4" ${reportSectionTab === 'personnel' ? '' : 'hidden'}><div class="flex flex-wrap items-center justify-between gap-3"><div><h3 class="text-sm font-bold">Personel Raporu</h3><p class="mt-1 text-[11px] text-slate-500">Tüm dönemlerdeki personel tahakkukları, maaş ödemeleri, avanslar ve kalanlar.</p></div><div class="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-2">${renderReportSearchBox('personnel','Personel adı veya rapor satırlarında ara...')}<button type="button" onclick="exportReportPersonnel()" class="rounded-lg bg-emerald-700 px-3 py-2 text-[11px] font-semibold text-white hover:bg-emerald-800"><i class="fa-solid fa-file-excel mr-1"></i>Excel İndir</button><button type="button" onclick="printReportPersonnel()" class="rounded-lg bg-slate-700 px-3 py-2 text-[11px] font-semibold text-white hover:bg-slate-800"><i class="fa-solid fa-print mr-1"></i>Yazdır</button></div></div><section class="grid grid-cols-1 gap-3 sm:grid-cols-3"><div class="rounded-xl border border-indigo-100 bg-indigo-50 p-4"><div class="text-[10px] font-semibold text-indigo-700">Toplam Tahakkuk</div><div class="mt-1 text-lg font-bold text-indigo-900">${formatMoney(accrualTotal,'TRY')}</div></div><div class="rounded-xl border border-rose-100 bg-rose-50 p-4"><div class="text-[10px] font-semibold text-rose-700">Maaş Ödemesi ve Avans</div><div class="mt-1 text-lg font-bold text-rose-900">${formatMoney(paymentTotal,'TRY')}</div></div><div class="rounded-xl border border-emerald-100 bg-emerald-50 p-4"><div class="text-[10px] font-semibold text-emerald-700">Kalan</div><div class="mt-1 text-lg font-bold text-emerald-900">${formatMoney(remainingTotal,'TRY')}</div></div></section>${renderReportPersonnelSection(report)}</div>`;
         }
 
         function exportReportPersonnel() {
