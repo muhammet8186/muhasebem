@@ -3978,7 +3978,7 @@ html[data-profinans-theme="light"] #mainContent.pf-planpro-fullbleed > section {
                 await saveToBoundExcelFile(false);
             } catch (err) {
                 const message = String(err && err.message || '');
-                const permissionIssue = /izin|permission|denied|notallowederror/i.test(message);
+                const permissionIssue = /izin|permission|denied|notallowederror|securityerror/i.test(message);
                 fileLockState = permissionIssue ? 'PERMISSION' : 'LOCKED';
                 updateFileStatusUI();
                 showLockBanner(`<strong>${escapeHtml(boundFileName)}</strong> dosyası yeniden bağlanamadı: ${escapeHtml(message || 'Erişim hatası')}`);
@@ -4982,24 +4982,59 @@ html[data-profinans-theme="light"] #mainContent.pf-planpro-fullbleed > section {
             }
 
             try {
+                // Dosya seçildikten hemen sonra yazma iznini kontrol et ve gerekiyorsa
+                // tarayıcıdan açıkça iste. Hash üretimi gibi uzun işlemlerden önce
+                // yapılması, kullanıcı etkileşimi gerektiren izin isteminin kaçırılmasını önler.
+                if (pickerPromise) {
+                    boundFileHandle = await pickerPromise;
+                    if (!boundFileHandle) throw new Error('Excel dosyası için kayıt konumu seçilemedi.');
+                    boundFileName = boundFileHandle.name || 'ProFinans.xlsx';
+                    if (typeof boundFileHandle.queryPermission === 'function') {
+                        let permission = await boundFileHandle.queryPermission({ mode: 'readwrite' });
+                        if (permission !== 'granted' && typeof boundFileHandle.requestPermission === 'function') {
+                            permission = await boundFileHandle.requestPermission({ mode: 'readwrite' });
+                        }
+                        if (permission !== 'granted') {
+                            throw new Error('Excel dosyasına yazma izni verilmedi. Kayıt penceresinde izin isteğini onaylayın ve yeniden deneyin.');
+                        }
+                    }
+                    fallbackExcelMode = false;
+                }
+
                 const salt = crypto.getRandomValues(new Uint8Array(16));
                 const hash = await deriveHash(password, salt);
                 const record = { salt: toB64(salt), hash: toB64(hash), iterations: AUTH_ITERATIONS };
                 persistAuthRecords(record, null);
                 appState = cloneData(initialSampleData);
-                boundFileName = 'ProFinans.xlsx';
+                if (!boundFileHandle) boundFileName = 'ProFinans.xlsx';
                 fileLockState = 'NONE';
                 lastSyncTimestamp = new Date();
                 excelOnlyDirty = true;
                 dismissLockBanner();
 
                 if (pickerPromise) {
-                    boundFileHandle = await pickerPromise;
-                    boundFileName = boundFileHandle.name || 'ProFinans.xlsx';
-                    fallbackExcelMode = false;
                     try { await storeBoundFileHandle(boundFileHandle); } catch (e) { console.warn('Dosya tanıtıcısı saklanamadı:', e); }
-                    const ok = await saveToBoundExcelFile(true);
-                    if (!ok) throw new Error('Yeni Excel dosyası kaydedilemedi. Dosya yazma iznini kontrol edin.');
+
+                    // İlk kurulumda seçilen dosya henüz boştur. Normal kayıt akışı
+                    // refreshAndMergeExcelBeforeSave() ile önce mevcut Excel'i okumaya
+                    // çalıştığı için sıfır baytlık yeni dosyayı reddeder. İlk dosyayı
+                    // burada doğrudan oluştur; sonraki kayıtlar normal senkronizasyon
+                    // ve yedekleme akışını kullanmaya devam eder.
+                    const initialWorkbook = createWorkbookFromState();
+                    const initialXlsx = XLSX.write(initialWorkbook, { bookType: 'xlsx', type: 'array' });
+                    const initialWritable = await boundFileHandle.createWritable();
+                    try {
+                        await initialWritable.write(initialXlsx);
+                        await initialWritable.close();
+                    } catch (writeError) {
+                        try { await initialWritable.abort(); } catch (_) {}
+                        throw writeError;
+                    }
+                    lastLoadedExcelState = cloneData(appState);
+                    excelOnlyDirty = false;
+                    fileLockState = 'NONE';
+                    lastSyncTimestamp = new Date();
+                    updateFileStatusUI();
                 } else {
                     // Android ve dosya seçici desteklemeyen tarayıcılar: XLSX dosyasını indir.
                     boundFileHandle = null;
@@ -5238,12 +5273,21 @@ html[data-profinans-theme="light"] #mainContent.pf-planpro-fullbleed > section {
                 cacheLocally();
                 // Yazma izni kontrolü
                 if (typeof boundFileHandle.queryPermission === 'function') {
-                    const perm = await boundFileHandle.queryPermission({ mode: 'readwrite' });
+                    let perm = await boundFileHandle.queryPermission({ mode: 'readwrite' });
+                    // Bazı Chromium tabanlı tarayıcılarda dosya seçildikten sonra
+                    // yazma izni yeniden sorguda prompt/denied dönebilir. İzin API'si
+                    // mevcutsa talep et; yoksa aşağıdaki gerçek yazma denemesi hata verir.
+                    if (perm !== 'granted' && typeof boundFileHandle.requestPermission === 'function') {
+                        try { perm = await boundFileHandle.requestPermission({ mode: 'readwrite' }); }
+                        catch (permissionError) {
+                            console.warn('Excel yazma izni istenemedi:', permissionError);
+                        }
+                    }
                     if (perm !== 'granted') {
                         fileLockState = 'PERMISSION';
                         updateFileStatusUI();
-                        showLockBanner('Excel dosyası bağlı ancak yazma izni henüz verilmemiş. “Yeniden Bağlan / İzin Ver” düğmesine basarak tarayıcı iznini onaylayın.');
-                        if (!silent) showToast('Excel dosyası bağlı. Yazma izni için “Yeniden Bağlan / İzin Ver” düğmesine basın.', 'warning');
+                        showLockBanner('Excel dosyası bağlı ancak yazma izni verilmedi. Dosyayı yeniden seçip tarayıcı izin penceresini onaylayın.');
+                        if (!silent) showToast('Excel yazma izni verilmedi. Dosyayı yeniden seçip izin isteğini onaylayın.', 'warning');
                         return false;
                     }
                 }

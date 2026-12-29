@@ -4998,8 +4998,25 @@ html[data-profinans-theme="light"] #mainContent.pf-planpro-fullbleed > section {
                     boundFileName = boundFileHandle.name || 'ProFinans.xlsx';
                     fallbackExcelMode = false;
                     try { await storeBoundFileHandle(boundFileHandle); } catch (e) { console.warn('Dosya tanıtıcısı saklanamadı:', e); }
-                    const ok = await saveToBoundExcelFile(true);
-                    if (!ok) throw new Error('Yeni Excel dosyası kaydedilemedi. Dosya yazma iznini kontrol edin.');
+
+                    // İlk kurulumda seçilen Excel dosyası henüz boştur. Normal kayıt
+                    // akışı önce dosyayı okuyup birleştirme yaptığı için ilk kaydı
+                    // engelleyebilir. İlk çalışma kitabını doğrudan oluşturuyoruz.
+                    const initialWorkbook = createWorkbookFromState();
+                    const initialXlsx = XLSX.write(initialWorkbook, { bookType: 'xlsx', type: 'array' });
+                    const initialWritable = await boundFileHandle.createWritable();
+                    try {
+                        await initialWritable.write(initialXlsx);
+                        await initialWritable.close();
+                    } catch (writeError) {
+                        try { await initialWritable.abort(); } catch (_) {}
+                        throw writeError;
+                    }
+                    lastLoadedExcelState = cloneData(appState);
+                    excelOnlyDirty = false;
+                    fileLockState = 'NONE';
+                    lastSyncTimestamp = new Date();
+                    updateFileStatusUI();
                 } else {
                     // Android ve dosya seçici desteklemeyen tarayıcılar: XLSX dosyasını indir.
                     boundFileHandle = null;
