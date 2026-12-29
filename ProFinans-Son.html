@@ -3707,6 +3707,15 @@ html[data-profinans-theme="light"] #mainContent.pf-planpro-fullbleed > section {
                     tx.onerror = () => reject(tx.error || new Error('Yedek klasörü saklanamadı.'));
                     tx.onabort = () => reject(tx.error || new Error('Yedek klasörü saklanamadı.'));
                 });
+                const savedHandle = await new Promise((resolve, reject) => {
+                    const tx = db.transaction(FILE_HANDLE_STORE, 'readonly');
+                    const req = tx.objectStore(FILE_HANDLE_STORE).get('auto-backup-dir');
+                    req.onsuccess = () => resolve(req.result || null);
+                    req.onerror = () => reject(req.error || new Error('Yedek klasörü kaydı doğrulanamadı.'));
+                });
+                if (!savedHandle || savedHandle.kind !== 'directory' || savedHandle.name !== handle.name) {
+                    throw new Error('Klasör seçildi ancak IndexedDB kaydı doğrulanamadı. Tarayıcı depolama iznini kontrol edin.');
+                }
             } finally { db.close(); }
         }
 
@@ -3748,7 +3757,10 @@ html[data-profinans-theme="light"] #mainContent.pf-planpro-fullbleed > section {
                 } else {
                     updateAutoBackupStatus();
                 }
-            } catch (error) { console.warn('Otomatik yedek klasörü geri yüklenemedi:', error); }
+            } catch (error) {
+                console.warn('Otomatik yedek klasörü geri yüklenemedi:', error);
+                updateAutoBackupStatus();
+            }
         }
 
         async function chooseAutoBackupDirectory() {
@@ -3820,12 +3832,23 @@ html[data-profinans-theme="light"] #mainContent.pf-planpro-fullbleed > section {
             const lastBackup = localStorage.getItem(AUTO_BACKUP_DAY_KEY);
             const lastText = lastBackup ? ` · Son yedek: ${lastBackup}` : ' · Henüz yedek alınmadı';
             const enabled = localStorage.getItem('profinans_auto_backup_enabled') === '1';
-            const savedName = autoBackupDirectoryHandle?.name || localStorage.getItem('profinans_auto_backup_folder_name') || getSavedBackupFolderAddress();
-            status.textContent = autoBackupDirectoryHandle
-                ? `Yedek klasörü kayıtlı · ${autoBackupDirectoryHandle.name}${lastText}`
-                : (enabled && savedName
-                    ? `Yedek klasörü kayıtlı · ${savedName} · Erişim izni bekleniyor; “İzin Ver” ile devam edin${lastText}`
-                    : `Otomatik yedek kapalı · İlk kullanımda yedek klasörünü bir kez seçin${lastText}`);
+            const savedName = autoBackupDirectoryHandle?.name
+                || localStorage.getItem('profinans_auto_backup_folder_name')
+                || getSavedBackupFolderAddress();
+            const permissionButton = document.getElementById('autoBackupPermissionButton');
+            if (autoBackupDirectoryHandle) {
+                status.textContent = `Yedek klasörü tanıtıcısı bulundu · ${autoBackupDirectoryHandle.name}${lastText}`;
+                return;
+            }
+            if (savedName) {
+                // Excel/localStorage adresi tek başına klasöre erişim yetkisi vermez.
+                // IndexedDB tanıtıcısı yoksa kullanıcıya aynı klasörü yeniden seçmesi gerektiğini açıkça bildir.
+                status.textContent = `Klasör adresi kayıtlı · ${savedName} · Bu tarayıcıda erişim tanıtıcısı bulunamadı. Aynı klasörü “Otomatik Yedek Klasörü Seç” ile bir kez yeniden seçin.${lastText}`;
+                if (permissionButton) permissionButton.classList.add('hidden');
+                return;
+            }
+            status.textContent = `Otomatik yedek kapalı · İlk kullanımda yedek klasörünü bir kez seçin${lastText}`;
+            if (permissionButton) permissionButton.classList.add('hidden');
         }
 
         async function writeBackupFile(directoryHandle, fileName, contents) {
@@ -4808,25 +4831,36 @@ html[data-profinans-theme="light"] #mainContent.pf-planpro-fullbleed > section {
             deduplicateMirroredIncomeExpenseTransactions(nextState);
             nextState.categories = normalizeCategories(nextState.categories, nextState.hareketler);
 
-            // Excel'deki Yan_Menu_Ayarlar sayfası varsa görünürlük ve sıralamayı geri yükle.
-            // Eski Excel dosyalarında bu sayfa yoksa cihazdaki mevcut tercihleri koru.
+            // Menü tercihleri için öncelik: bu cihazdaki en güncel localStorage kaydı.
+            // Excel yalnızca cihazda henüz menü tercihi yoksa başlangıç kaynağıdır.
+            // Böylece eski Excel kopyası, kullanıcının yeni gizleme tercihini açılışta ezemez.
             try {
-                // V9'da sayfa 'Yan_Menu_Ayarlari' adıyla yazılmıştı;
-                // yeni sürüm doğru ve tekil 'Yan_Menu_Ayarlar' adını kullanır.
-                // Eski dosyalarla uyumluluk için iki adı da okuyabiliriz.
-                const wsSidebarPrefs = wb.Sheets['Yan_Menu_Ayarlar'] || wb.Sheets['Yan_Menu_Ayarlari'];
-                if (wsSidebarPrefs) {
-                    const prefsRow = XLSX.utils.sheet_to_json(wsSidebarPrefs, { defval: '' })[0] || {};
-                    const hidden = JSON.parse(String(prefsRow.Gizli_Bolumler_JSON || '[]'));
-                    const order = JSON.parse(String(prefsRow.Menu_Sirasi_JSON || '[]'));
-                    if (Array.isArray(hidden) && Array.isArray(order)) {
-                        localStorage.setItem(SIDEBAR_MENU_PREFS_KEY, JSON.stringify({ hidden, order }));
-                        // Excel'den okunan tercihleri menü DOM'una uygula.
-                        if (typeof applySidebarMenuPrefs === 'function') applySidebarMenuPrefs();
+                const localPrefsRaw = localStorage.getItem(SIDEBAR_MENU_PREFS_KEY);
+                let hasValidLocalPrefs = false;
+                if (localPrefsRaw) {
+                    try {
+                        const localPrefs = JSON.parse(localPrefsRaw);
+                        hasValidLocalPrefs = !!localPrefs
+                            && Array.isArray(localPrefs.hidden)
+                            && Array.isArray(localPrefs.order);
+                    } catch (_) { hasValidLocalPrefs = false; }
+                }
+
+                if (!hasValidLocalPrefs) {
+                    // Excel'deki Yan_Menu_Ayarlar sayfası eski cihaz/ilk kurulum için geri yükleme kaynağıdır.
+                    const wsSidebarPrefs = wb.Sheets['Yan_Menu_Ayarlar'] || wb.Sheets['Yan_Menu_Ayarlari'];
+                    if (wsSidebarPrefs) {
+                        const prefsRow = XLSX.utils.sheet_to_json(wsSidebarPrefs, { defval: '' })[0] || {};
+                        const hidden = JSON.parse(String(prefsRow.Gizli_Bolumler_JSON || '[]'));
+                        const order = JSON.parse(String(prefsRow.Menu_Sirasi_JSON || '[]'));
+                        if (Array.isArray(hidden) && Array.isArray(order)) {
+                            localStorage.setItem(SIDEBAR_MENU_PREFS_KEY, JSON.stringify({ hidden, order }));
+                        }
                     }
                 }
+                if (typeof applySidebarMenuPrefs === 'function') applySidebarMenuPrefs();
             } catch (menuPrefsError) {
-                console.warn('Excel yan menü tercihleri okunamadı; mevcut cihaz tercihleri korundu.', menuPrefsError);
+                console.warn('Yan menü tercihleri okunamadı; mevcut cihaz tercihleri korundu.', menuPrefsError);
             }
 
             return nextState;
@@ -5672,8 +5706,14 @@ html[data-profinans-theme="light"] #mainContent.pf-planpro-fullbleed > section {
             prefs.order.forEach(id => { const item = nav.querySelector(`[data-nav="${id}"]`); if (item) nav.appendChild(item); });
             const settingsItem = nav.querySelector('[data-nav="ayarlar"]');
             if (settingsItem) nav.appendChild(settingsItem);
-            prefs.hidden.forEach(id => { const item = nav.querySelector(`[data-nav="${id}"]`); if (item) item.classList.add('pf-menu-hidden'); });
-            nav.querySelectorAll('.nav-item').forEach(item => { if (!prefs.hidden.includes(item.dataset.nav)) item.classList.remove('pf-menu-hidden'); });
+            nav.querySelectorAll('.nav-item').forEach(item => {
+                const isHidden = prefs.hidden.includes(item.dataset.nav);
+                item.classList.toggle('pf-menu-hidden', isHidden);
+                item.hidden = isHidden;
+                item.setAttribute('aria-hidden', isHidden ? 'true' : 'false');
+                if (isHidden) item.style.setProperty('display', 'none', 'important');
+                else item.style.removeProperty('display');
+            });
             const active = nav.querySelector(`[data-nav="${currentModule}"]`);
             if (active?.classList.contains('pf-menu-hidden')) navigateTo('dashboard');
         }
@@ -5749,11 +5789,21 @@ html[data-profinans-theme="light"] #mainContent.pf-planpro-fullbleed > section {
             document.getElementById('pageTitle').textContent = cfg.title;
             document.getElementById('pageSubtitle').textContent = cfg.subtitle;
 
+            // navigateTo her gezinmede nav öğelerinin className değerini baştan kurar.
+            // Önceki kod pf-menu-hidden sınıfını da sildiği için gizli bölümler
+            // başka bir bölüme tıklanınca tekrar görünür hale geliyordu.
+            const hiddenMenuIds = new Set(getSidebarMenuPrefs().hidden || []);
             document.querySelectorAll('.nav-item').forEach(btn => {
+                const isHidden = hiddenMenuIds.has(btn.dataset.nav);
+                const hiddenClass = isHidden ? ' pf-menu-hidden' : '';
+                btn.hidden = isHidden;
+                btn.setAttribute('aria-hidden', isHidden ? 'true' : 'false');
+                if (isHidden) btn.style.setProperty('display', 'none', 'important');
+                else btn.style.removeProperty('display');
                 if (btn.dataset.nav === modKey) {
-                    btn.className = 'nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all bg-indigo-600 text-white shadow-md shadow-indigo-600/25';
+                    btn.className = 'nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all bg-indigo-600 text-white shadow-md shadow-indigo-600/25' + hiddenClass;
                 } else {
-                    btn.className = 'nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium text-slate-300 hover:bg-slate-800/80 hover:text-white transition-all';
+                    btn.className = 'nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium text-slate-300 hover:bg-slate-800/80 hover:text-white transition-all' + hiddenClass;
                 }
             });
 
