@@ -6152,7 +6152,19 @@ html[data-profinans-theme="light"] #mainContent.pf-planpro-fullbleed > section {
             const filtered = installments.filter(i => {
                 const directionOk = filter === 'ALL' || i.plan.direction === filter;
                 const haystack = [i.plan.cariName, i.plan.description, i.plan.direction, i.plan.recordCategory, i.dueDate, i.number].join(' ').toLocaleLowerCase('tr-TR');
-                const quick=window.__pfVadeQuickFilter||'ALL'; const status=vadeDateStatus(i); const due=new Date(i.dueDate+'T00:00:00'); const now=new Date(); now.setHours(0,0,0,0); const quickOk=quick==='ALL'||(quick==='OVERDUE'&&status==='OVERDUE')||(quick==='TODAY'&&status==='TODAY')||(quick==='WEEK'&&status!=='PAID'&&due>=now&&due<=new Date(now.getTime()+7*86400000))||(quick==='OPEN'&&status!=='PAID'); return directionOk && quickOk && (!query || haystack.includes(query));
+                const quick=window.__pfVadeQuickFilter||'ALL';
+                const status=vadeDateStatus(i);
+                const due=new Date(i.dueDate+'T00:00:00');
+                const now=new Date(); now.setHours(0,0,0,0);
+                const quickOk=quick==='ALL'||(quick==='OVERDUE'&&status==='OVERDUE')||(quick==='TODAY'&&status==='TODAY')||(quick==='WEEK'&&status!=='PAID'&&due>=now&&due<=new Date(now.getTime()+7*86400000))||(quick==='OPEN'&&status!=='PAID');
+                // Durum sekmesi liste filtresine de uygulanmalı; yalnızca sayaçları değiştirmemeli.
+                const statusOk = statusTab === 'ALL'
+                    || (statusTab === 'OPEN' && !['PAID','DEFERRED','CANCELLED'].includes(status))
+                    || (statusTab === 'PAID' && status === 'PAID')
+                    || (statusTab === 'DEFERRED' && status === 'DEFERRED')
+                    || (statusTab === 'CANCELLED' && status === 'CANCELLED')
+                    || (statusTab === 'OTHER' && status === 'PARTIAL');
+                return directionOk && quickOk && statusOk && (!query || haystack.includes(query));
             });
             const typeBadge = direction => direction === 'ALACAK'
                 ? '<span class="inline-flex items-center rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-bold text-emerald-800 ring-1 ring-emerald-200">ALACAK</span>'
