@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="tr">
 <head>
     <meta charset="UTF-8">
@@ -2840,6 +2840,17 @@ html[data-profinans-theme="dark"] #modalDialog input#ggeDocumentNo {
 }
 </style>
 
+
+<style id="pf-backup-folder-contrast-fix">
+/* Yedekleme klasörü adı: gündüz/gece modunda yüksek kontrast */
+#settingsPage #autoBackupFolderName{display:inline-block;max-width:100%;padding:5px 10px;border-radius:8px;background:#e2e8f0!important;color:#0f172a!important;font-weight:800!important;line-height:1.45;overflow-wrap:anywhere;opacity:1!important;text-shadow:none!important;}
+#settingsPage #autoBackupFolderName:empty:before{content:"Henüz klasör seçilmedi";}
+#settingsPage #autoBackupFolderName{visibility:visible!important;}
+html[data-profinans-theme="dark"] #settingsPage #autoBackupFolderName{background:#26364d!important;color:#ffffff!important;border:1px solid #64748b!important;}
+html[data-profinans-theme="light"] #settingsPage #autoBackupFolderName{background:#e2e8f0!important;color:#0f172a!important;border:1px solid #cbd5e1!important;}
+html[data-profinans-theme="dark"] #settingsPage .pf-backup-folder-title{color:#f8fafc!important;}
+html[data-profinans-theme="light"] #settingsPage .pf-backup-folder-title{color:#0f172a!important;}
+</style>
 </head>
 <body cla
 ss="auth-locked text-slate-800 antialiased selection:bg-indigo-600 selection:text-white"><section id="authGate" class="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950 p-4"><div class="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl"><h1 id="authTitle" class="text-center text-2xl font-bold"></h1><p id="authDescription" class="my-3 text-center text-sm text-slate-500"></p><div class="mb-4 grid grid-cols-2 gap-2"><button id="authSelectExcel" type="button" class="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-bold text-emerald-800 hover:bg-emerald-100"><i class="fa-solid fa-folder-open mb-1 block text-lg"></i>Mevcut Excel'i Seç</button><button id="authCreateExcel" type="button" class="rounded-xl border border-indigo-200 bg-indigo-50 p-3 text-xs font-bold text-indigo-800 hover:bg-indigo-100"><i class="fa-solid fa-file-circle-plus mb-1 block text-lg"></i>Yeni Excel Oluştur</button></div><button id="authReconnectExcel" type="button" class="mb-3 hidden w-full rounded-xl border border-sky-200 bg-sky-50 p-3 text-xs font-bold text-sky-800 hover:bg-sky-100"><i class="fa-solid fa-rotate mr-1"></i>Son Bağlı Excel Dosyasına Yeniden Bağlan</button><p id="authExcelStatus" class="mb-3 rounded-lg bg-slate-50 px-3 py-2 text-center text-xs text-slate-500">Devam etmek için önce Excel dosyanı seç veya yeni dosya oluştur.</p><form id="authForm" class="space-y-4 hidden"><label class="block text-sm">Şifre<input id="authPassword" type="password" required minlength="8" class="mt-2 w-full rounded-xl border p-3"></label><label id="authConfirmWrap" class="hidden block text-sm">Şifreyi tekrar girin<input id="authConfirm" type="password" minlength="8" class="mt-2 w-full rounded-xl border p-3"></label><p id="authError" class="hidden text-sm text-rose-600"></p><button id="authSubmit" class="w-full rounded-xl bg-indigo-600 p-3 font-bold text-white">Giriş Yap</button></form><p class="mt-4 text-xs leading-5 text-slate-400">Her cihazda kendi Excel dosyanı seçebilirsin. Kayıtların bu dosyaya yazılır; cihazlar arasında otomatik eşitleme yapılmaz.</p></div></section>
@@ -3256,6 +3267,20 @@ html[data-profinans-theme="light"] #mainContent.pf-planpro-fullbleed > section {
         let fallbackExcelMode = false; // Android / tarayıcı: dosyayı içe al, güncel XLSX'i indir
         let excelOnlyDirty = false;
         let autoBackupDirectoryHandle = null;
+        // Yedekleme klasörü tanıtıcısı tarayıcının IndexedDB alanında saklanır.
+        // Her tarayıcı kaynağı (index.html / web adresi) kendi tanıtıcısını bir kez seçer.
+        let localBackupService = { available: false, selected: false, folderName: '', folderPath: '' };
+        async function refreshLocalBackupService() {
+            localBackupService = { available: false, selected: false, folderName: '', folderPath: '' };
+            return localBackupService;
+        }
+        function arrayBufferToBase64(buffer) {
+            const bytes = new Uint8Array(buffer); let binary = '';
+            const chunk = 0x8000;
+            for (let i = 0; i < bytes.length; i += chunk) binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+            return btoa(binary);
+        }
+
         // Dosya/klasör adresleri Excel çalışma kitabında saklanır. Tarayıcı gerçek izin tanıtıcılarını IndexedDB'de tutar.
         let connectionSettings = { backupFolderAddress: '' };
         const BACKUP_FOLDER_ADDRESS_KEY = 'profinans_backup_folder_address';
@@ -3575,7 +3600,7 @@ html[data-profinans-theme="light"] #mainContent.pf-planpro-fullbleed > section {
             let hash = 0;
             for (let i = 0; i < label.length; i++) hash = ((hash * 31) + label.charCodeAt(i)) | 0;
             const colors = ['bg-indigo-50 text-indigo-700 ring-indigo-200', 'bg-emerald-50 text-emerald-700 ring-emerald-200', 'bg-amber-50 text-amber-800 ring-amber-200', 'bg-sky-50 text-sky-700 ring-sky-200', 'bg-rose-50 text-rose-700 ring-rose-200', 'bg-violet-50 text-violet-700 ring-violet-200'];
-            return `<span class="inline-flex max-w-full flex-wrap items-center rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1 ring-inset ${colors[Math.abs(hash) % colors.length]}" title="${escapeHtml(label)}">${escapeHtml(label.replace(/\s\/\s/g, ' › '))}</span>`;
+            return `<span class="inline-flex max-w-full flex-wrap items-center rounded-md px-2 py-0.5 text-[10px] font-semibold ring-1 ring-inset ${colors[Math.abs(hash) % colors.length]}" title="${escapeHtml(label)}">${escapeHtml(label.replace(/\s\/\s/g, ' › '))}</span>`;
         }
 
         function categoryOptionMarkup(categories, selected = '') {
@@ -3665,9 +3690,9 @@ html[data-profinans-theme="light"] #mainContent.pf-planpro-fullbleed > section {
             const moveButtons = `<button onclick="moveCategory('${type}',${nameArgument},-1)" ${siblingIndex <= 0 ? 'disabled' : ''} title="Yukarı taşı" aria-label="Kategoriyi yukarı taşı" class="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-800 disabled:cursor-not-allowed disabled:opacity-30"><i class="fa-solid fa-arrow-up"></i></button><button onclick="moveCategory('${type}',${nameArgument},1)" ${siblingIndex < 0 || siblingIndex >= siblings.length - 1 ? 'disabled' : ''} title="Aşağı taşı" aria-label="Kategoriyi aşağı taşı" class="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-800 disabled:cursor-not-allowed disabled:opacity-30"><i class="fa-solid fa-arrow-down"></i></button>`;
             if (archived) return moveButtons + `<button onclick="restoreCategory('${type}',${row.index})" class="rounded-lg bg-emerald-50 px-2.5 py-1.5 text-[10px] font-semibold text-emerald-700 hover:bg-emerald-100"><i class="fa-solid fa-rotate-left mr-1"></i>Etkinleştir</button>`;
             const hasMovement = getCategoryMovementCount(type, row.name) > 0;
-            const editButton = hasMovement
-                ? `<button disabled title="Hareketi olan kategori düzenlenemez" class="cursor-not-allowed rounded-lg p-1.5 text-slate-300"><i class="fa-solid fa-pen"></i></button>`
-                : `<button onclick="openCategoryRenameModal('${type}',${row.index})" title="Yeniden adlandır" class="rounded-lg p-1.5 text-slate-500 hover:bg-indigo-50 hover:text-indigo-700"><i class="fa-solid fa-pen"></i></button>`;
+            // Hareketi olan kategoriler de yeniden adlandırılabilir; geçmiş hareketler
+            // submitCategoryRename içinde yeni kategori adına taşınır.
+            const editButton = `<button onclick="openCategoryRenameModal('${type}',${row.index})" title="Yeniden adlandır (geçmiş hareketler de güncellenir)" class="rounded-lg p-1.5 text-slate-500 hover:bg-indigo-50 hover:text-indigo-700"><i class="fa-solid fa-pen"></i></button>`;
             const stateButton = hasMovement
                 ? `<button onclick="archiveCategory('${type}',${row.index})" title="Pasife al" class="rounded-lg p-1.5 text-slate-500 hover:bg-amber-50 hover:text-amber-700"><i class="fa-solid fa-box-archive"></i></button>`
                 : `<button onclick="deleteUnusedCategory('${type}',${row.index})" title="Kategoriyi sil" class="rounded-lg p-1.5 text-slate-500 hover:bg-rose-50 hover:text-rose-700"><i class="fa-solid fa-trash"></i></button>`;
@@ -3678,7 +3703,10 @@ html[data-profinans-theme="light"] #mainContent.pf-planpro-fullbleed > section {
             return new Promise((resolve, reject) => {
                 if (!('indexedDB' in window)) return reject(new Error('Bu tarayıcı kalıcı dosya bağlantısı saklamayı desteklemiyor.'));
                 const request = indexedDB.open(FILE_HANDLE_DB, 1);
-                request.onupgradeneeded = () => request.result.createObjectStore(FILE_HANDLE_STORE);
+                request.onupgradeneeded = () => {
+                    const db = request.result;
+                    if (!db.objectStoreNames.contains(FILE_HANDLE_STORE)) db.createObjectStore(FILE_HANDLE_STORE);
+                };
                 request.onsuccess = () => resolve(request.result);
                 request.onerror = () => reject(request.error || new Error('Dosya bağlantısı saklanamadı.'));
             });
@@ -3720,68 +3748,74 @@ html[data-profinans-theme="light"] #mainContent.pf-planpro-fullbleed > section {
         }
 
         async function restoreAutoBackupDirectoryHandle() {
-            if (!('indexedDB' in window)) return;
-            try {
-                const db = await openFileHandleDb();
-                autoBackupDirectoryHandle = await new Promise((resolve, reject) => {
-                    const request = db.transaction(FILE_HANDLE_STORE, 'readonly').objectStore(FILE_HANDLE_STORE).get('auto-backup-dir');
-                    request.onsuccess = () => resolve(request.result || null);
-                    request.onerror = () => reject(request.error);
-                });
-                db.close();
-                if (!connectionSettings.backupFolderAddress) {
-                    const savedAddress = getSavedBackupFolderAddress();
-                    if (savedAddress) connectionSettings.backupFolderAddress = savedAddress;
-                }
-                if (autoBackupDirectoryHandle && typeof autoBackupDirectoryHandle.queryPermission === 'function') {
-                    const permission = await autoBackupDirectoryHandle.queryPermission({ mode: 'readwrite' });
-                    if (permission !== 'granted') {
-                        const status = document.getElementById('autoBackupStatus');
-                        if (status) status.textContent = `Yedek klasörü kayıtlı: ${autoBackupDirectoryHandle.name} · Devam etmek için “İzin Ver” düğmesine basın. Klasörü yeniden seçmeniz gerekmez.`;
-                        const permissionButton = document.getElementById('autoBackupPermissionButton');
-                        if (permissionButton) permissionButton.classList.remove('hidden');
-                    } else {
-                        const permissionButton = document.getElementById('autoBackupPermissionButton');
-                        if (permissionButton) permissionButton.classList.add('hidden');
-                        updateAutoBackupStatus();
-                        // Klasör tanıtıcısı ve izin geçerliyse, yönetici oturum açınca
-                        // günlük yedek otomatik alınır; klasör seçimi tekrar istenmez.
-                        const enabled = localStorage.getItem('profinans_auto_backup_enabled') === '1';
-                        if (enabled && currentUserRole === 'admin') {
-                            setTimeout(() => createAutomaticExcelBackup().catch(error => {
-                                console.warn('Otomatik başlangıç yedeği alınamadı:', error);
-                                updateAutoBackupStatus();
-                            }), 300);
-                        }
-                    }
-                } else {
-                    updateAutoBackupStatus();
-                }
-            } catch (error) {
-                console.warn('Otomatik yedek klasörü geri yüklenemedi:', error);
-                updateAutoBackupStatus();
+            if (!connectionSettings.backupFolderAddress) {
+                const savedAddress = getSavedBackupFolderAddress()
+                    || localStorage.getItem('profinans_auto_backup_folder_name') || '';
+                if (savedAddress) connectionSettings.backupFolderAddress = savedAddress;
             }
-        }
+            updateAutoBackupStatus();
+            if (!('indexedDB' in window)) return;
+            let db = null;
+            try {
+                db = await openFileHandleDb();
+                autoBackupDirectoryHandle = await new Promise((resolve, reject) => {
+                    const tx = db.transaction(FILE_HANDLE_STORE, 'readonly');
+                    const request = tx.objectStore(FILE_HANDLE_STORE).get('auto-backup-dir');
+                    request.onsuccess = () => resolve(request.result || null);
+                    request.onerror = () => reject(request.error || new Error('Kayıtlı yedek klasörü okunamadı.'));
+                });
+            } catch (error) {
+                autoBackupDirectoryHandle = null;
+                console.warn('Yedek klasörü bağlantısı geri yüklenemedi:', error);
+            } finally { if (db) db.close(); }
 
-        async function chooseAutoBackupDirectory() {
-            if (typeof window.showDirectoryPicker !== 'function') {
-                showToast('Otomatik Excel yedeği için bu özelliği destekleyen güncel Chrome veya Edge kullanın.', 'warning');
+            if (!autoBackupDirectoryHandle) {
+                updateAutoBackupStatus();
+                const savedName = localStorage.getItem('profinans_auto_backup_folder_name') || getSavedBackupFolderAddress();
+                const status = document.getElementById('autoBackupStatus');
+                if (savedName && status) status.textContent = `Kayıtlı klasör: ${savedName} · Tarayıcı bağlantıyı geri yükleyemedi. Bir kez yeniden seçin.`;
                 return;
             }
             try {
+                const permission = typeof autoBackupDirectoryHandle.queryPermission === 'function'
+                    ? await autoBackupDirectoryHandle.queryPermission({ mode: 'readwrite' }) : 'prompt';
+                if (permission === 'granted') {
+                    const button = document.getElementById('autoBackupPermissionButton');
+                    if (button) button.classList.add('hidden');
+                    if (localStorage.getItem('profinans_auto_backup_enabled') === '1' && currentUserRole === 'admin') {
+                        setTimeout(() => createAutomaticExcelBackup().catch(console.warn), 700);
+                    }
+                } else {
+                    const button = document.getElementById('autoBackupPermissionButton');
+                    if (button) button.classList.remove('hidden');
+                }
+            } catch (error) { console.warn('Klasör izni sorgulanamadı:', error); }
+            updateAutoBackupStatus();
+        }
+
+        async function chooseAutoBackupDirectory() {
+            try {
+                if (!('showDirectoryPicker' in window)) {
+                    throw new Error('Bu tarayıcı klasör seçimini desteklemiyor. Güncel Chrome veya Edge kullanın.');
+                }
                 const handle = await window.showDirectoryPicker({ mode: 'readwrite' });
-                autoBackupDirectoryHandle = handle;
-                persistBackupFolderAddress(handle.name || connectionSettings.backupFolderAddress || '');
-                const folderAddressInput = document.getElementById('backupFolderAddress');
-                if (folderAddressInput) folderAddressInput.value = connectionSettings.backupFolderAddress;
+                if (!handle || handle.kind !== 'directory') return;
                 await storeAutoBackupDirectoryHandle(handle);
-                try { localStorage.setItem('profinans_auto_backup_enabled', '1'); localStorage.setItem('profinans_auto_backup_folder_name', handle.name); } catch (e) {}
+                autoBackupDirectoryHandle = handle;
+                persistBackupFolderAddress(handle.name);
+                try {
+                    localStorage.setItem('profinans_auto_backup_enabled', '1');
+                    localStorage.setItem('profinans_auto_backup_folder_name', handle.name);
+                } catch (e) {}
+                const input = document.getElementById('backupFolderAddress');
+                if (input) input.value = handle.name;
                 const permissionButton = document.getElementById('autoBackupPermissionButton');
                 if (permissionButton) permissionButton.classList.add('hidden');
                 updateAutoBackupStatus();
-                showToast(`Otomatik Excel yedeği klasörü seçildi: ${handle.name}`, 'success');
+                showToast(`Yedekleme klasörü kaydedildi: ${handle.name}`, 'success');
             } catch (error) {
-                if (error?.name !== 'AbortError') showToast(error.message || 'Yedek klasörü seçilemedi.', 'error');
+                if (error && error.name === 'AbortError') return;
+                showToast(error.message || 'Yedekleme klasörü seçilemedi.', 'error');
             }
         }
 
@@ -3826,28 +3860,47 @@ html[data-profinans-theme="light"] #mainContent.pf-planpro-fullbleed > section {
             if (saved) showToast('Yedek klasörü adresi Excel dosyasına kaydedildi.', 'success');
         }
 
+        function toggleAutomaticBackup(enabled) {
+            if (currentUserRole !== 'admin') {
+                const toggle = document.getElementById('autoBackupEnabledToggle');
+                if (toggle) toggle.checked = localStorage.getItem('profinans_auto_backup_enabled') === '1';
+                showToast('Otomatik yedekleme ayarını yalnızca yönetici değiştirebilir.', 'warning');
+                return;
+            }
+            try { localStorage.setItem('profinans_auto_backup_enabled', enabled ? '1' : '0'); } catch (error) {
+                showToast('Otomatik yedekleme ayarı kaydedilemedi.', 'error');
+                const toggle = document.getElementById('autoBackupEnabledToggle');
+                if (toggle) toggle.checked = !enabled;
+                return;
+            }
+            updateAutoBackupStatus();
+            if (enabled && !autoBackupDirectoryHandle) {
+                showToast('Otomatik yedekleme açıldı. Yedek klasörünü seçerek erişim izni verin.', 'info');
+            } else {
+                showToast(enabled ? 'Otomatik yedekleme açıldı.' : 'Otomatik yedekleme kapatıldı. Mevcut yedekler silinmedi.', 'success');
+            }
+        }
+
         function updateAutoBackupStatus() {
             const status = document.getElementById('autoBackupStatus');
             if (!status) return;
             const lastBackup = localStorage.getItem(AUTO_BACKUP_DAY_KEY);
-            const lastText = lastBackup ? ` · Son yedek: ${lastBackup}` : ' · Henüz yedek alınmadı';
             const enabled = localStorage.getItem('profinans_auto_backup_enabled') === '1';
-            const savedName = autoBackupDirectoryHandle?.name
-                || localStorage.getItem('profinans_auto_backup_folder_name')
-                || getSavedBackupFolderAddress();
+            const savedName = autoBackupDirectoryHandle?.name || localStorage.getItem('profinans_auto_backup_folder_name') || getSavedBackupFolderAddress();
+            const folderName = document.getElementById('autoBackupFolderName');
+            const chooseLabel = document.getElementById('autoBackupChooseLabel');
+            const lastRun = document.getElementById('autoBackupLastRun');
             const permissionButton = document.getElementById('autoBackupPermissionButton');
+            if (folderName) folderName.textContent = savedName || 'Henüz klasör seçilmedi';
+            if (chooseLabel) chooseLabel.textContent = savedName ? 'Klasörü Değiştir' : 'Yedekleme Klasörü Seç';
+            if (lastRun) lastRun.textContent = lastBackup ? `Son yedekleme: ${lastBackup} · Excel + JSON` : 'Son yedekleme: Henüz yedek alınmadı';
             if (autoBackupDirectoryHandle) {
-                status.textContent = `Yedek klasörü tanıtıcısı bulundu · ${autoBackupDirectoryHandle.name}${lastText}`;
+                status.textContent = enabled ? 'Otomatik yedekleme açık · Tarayıcıda kayıtlı klasör bağlantısı bulundu' : 'Otomatik yedekleme kapalı · Klasör bağlantısı kayıtlı';
                 return;
             }
-            if (savedName) {
-                // Excel/localStorage adresi tek başına klasöre erişim yetkisi vermez.
-                // IndexedDB tanıtıcısı yoksa kullanıcıya aynı klasörü yeniden seçmesi gerektiğini açıkça bildir.
-                status.textContent = `Klasör adresi kayıtlı · ${savedName} · Bu tarayıcıda erişim tanıtıcısı bulunamadı. Aynı klasörü “Otomatik Yedek Klasörü Seç” ile bir kez yeniden seçin.${lastText}`;
-                if (permissionButton) permissionButton.classList.add('hidden');
-                return;
-            }
-            status.textContent = `Otomatik yedek kapalı · İlk kullanımda yedek klasörünü bir kez seçin${lastText}`;
+            status.textContent = savedName
+                ? 'Klasör adı kayıtlı ancak bağlantı bulunamadı. Klasörü yeniden seçin.'
+                : 'Otomatik yedekleme kapalı · Önce yedekleme klasörü seçin';
             if (permissionButton) permissionButton.classList.add('hidden');
         }
 
@@ -3874,36 +3927,37 @@ html[data-profinans-theme="light"] #mainContent.pf-planpro-fullbleed > section {
             }
         }
 
-        async function createAutomaticExcelBackup() {
-            if (!autoBackupDirectoryHandle) return false;
+        async function createAutomaticExcelBackup(force = false) {
+            if (!force && localStorage.getItem('profinans_auto_backup_enabled') !== '1') return false;
             const today = getRelativeDate(0);
-            if (localStorage.getItem(AUTO_BACKUP_DAY_KEY) === today) return true;
+            if (!force && localStorage.getItem(AUTO_BACKUP_DAY_KEY) === today) return true;
             try {
-                const permission = typeof autoBackupDirectoryHandle.queryPermission === 'function'
-                    ? await autoBackupDirectoryHandle.queryPermission({ mode: 'readwrite' }) : 'prompt';
-                if (permission !== 'granted') throw new Error('Kayıtlı yedek klasörüne erişim izni yenilenmeli. Ayarlar’daki “İzin Ver” düğmesine basın.');
                 if (typeof XLSX === 'undefined') throw new Error('Excel kütüphanesi yüklenemedi.');
                 const title = getProgramBackupTitle();
                 const workbook = createWorkbookFromState();
                 const xlsxArrayBuffer = XLSX.write(workbook, { bookType: 'xlsx', type: 'array' });
-                const jsonPayload = buildDataBackupPayload();
-                const jsonText = JSON.stringify(jsonPayload, null, 2);
+                const jsonText = JSON.stringify(buildDataBackupPayload(), null, 2);
                 const xlsxName = `${title}_Yedek_${today}.xlsx`;
                 const jsonName = `${title}_Yedek_${today}.json`;
-
+                if (!autoBackupDirectoryHandle) throw new Error('Yedekleme klasörü seçilmemiş. Ayarlardan bir kez klasör seçin.');
+                let permission = typeof autoBackupDirectoryHandle.queryPermission === 'function'
+                    ? await autoBackupDirectoryHandle.queryPermission({ mode: 'readwrite' }) : 'prompt';
+                if (permission !== 'granted') {
+                    throw new Error('Kayıtlı klasör için izin gerekiyor. “Kayıtlı Klasöre İzin Ver” düğmesine basın.');
+                }
                 await writeBackupFile(autoBackupDirectoryHandle, xlsxName, xlsxArrayBuffer);
                 await writeBackupFile(autoBackupDirectoryHandle, jsonName, new Blob([jsonText], { type: 'application/json;charset=utf-8' }));
                 await cleanOldAutomaticBackups(autoBackupDirectoryHandle, title);
-
                 localStorage.setItem(AUTO_BACKUP_DAY_KEY, today);
                 updateAutoBackupStatus();
                 showToast(`Günlük tam yedek oluşturuldu: ${title} · Excel + JSON`, 'success');
                 return true;
             } catch (error) {
-                showToast(`Otomatik tam yedek oluşturulamadı: ${error.message || 'İzin veya disk sorunu.'}`, 'warning');
+                showToast(`Otomatik tam yedek oluşturulamadı: ${error.message || 'Disk veya servis sorunu.'}`, 'warning');
                 return false;
             }
         }
+
         async function restoreBoundFileHandle() {
             if (!('indexedDB' in window)) return;
             try {
@@ -5818,7 +5872,7 @@ html[data-profinans-theme="light"] #mainContent.pf-planpro-fullbleed > section {
                 Object.entries(value).forEach(([key, item]) => {
                     // Dahili kimlikler ve yetkili kişi alanları cari genel aramasına dahil edilmez.
                     // Yetkili bilgisi tabloda görünür kalır; yalnızca arama kapsamı dışındadır.
-                    if (/^(id|_id|uuid|createdAt|updatedAt|yetkili|authorizedPerson|authorizedPersonName|contactPerson|kiminAdina)$/i.test(key)) return;
+                    if (/^(id|_id|uuid|createdAt|updatedAt|yetkili|authorizedPerson|authorizedPersonName|contactPerson)$/i.test(key)) return;
                     collectCariSearchValues(item, output, seen);
                 });
             }
@@ -5827,8 +5881,8 @@ html[data-profinans-theme="light"] #mainContent.pf-planpro-fullbleed > section {
 
         function cariMatchesSearch(cari, query) {
             if (!query) return true;
-            // Cari kartının kullanıcı alanları aranır; Yetkili / contactPerson
-            // ve kiminAdina alanları arama kapsamı dışındadır.
+            // Cari kartının kullanıcı alanları aranır; Adı Soyadı (kiminAdina) dahil edilir.
+            // Yetkili / contactPerson alanı arama kapsamı dışındadır.
             const searchableCari = { ...cari };
             delete searchableCari.Yetkili;
             delete searchableCari.yetkili;
@@ -5946,7 +6000,7 @@ html[data-profinans-theme="light"] #mainContent.pf-planpro-fullbleed > section {
             return `<div class="page-filter-bar flex flex-wrap items-center gap-2 border-b border-slate-100 px-4 py-3">
                 <input type="search" id="account-movement-search-${key}" value="${escapeHtml(filter.query)}"
                     oninput="updateAccountMovementSearch('${key}',this.value,this)"
-                    placeholder="Cari/kişi adı, açıklama, kategori veya belge no ara..."
+                    placeholder="Cari/kişi, açıklama, kategori, belge, tutar, para birimi veya ödeme kanalı ara..."
                     class="w-64 max-w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-700 outline-none focus:ring-2 focus:ring-indigo-500">
                 <label class="flex items-center gap-1.5 text-xs font-semibold text-slate-600">Başlangıç<input type="date" value="${escapeHtml(filter.startDate || '')}" onchange="accountMovementFilters.${key}.startDate=this.value;movementListSettings.${key}.page=1;renderCurrentModule()" class="rounded-lg border border-slate-300 bg-white px-2 py-2 text-xs text-slate-700"></label>
                 <label class="flex items-center gap-1.5 text-xs font-semibold text-slate-600">Bitiş<input type="date" value="${escapeHtml(filter.endDate || '')}" onchange="accountMovementFilters.${key}.endDate=this.value;movementListSettings.${key}.page=1;renderCurrentModule()" class="rounded-lg border border-slate-300 bg-white px-2 py-2 text-xs text-slate-700"></label>
@@ -6588,6 +6642,18 @@ html[data-profinans-theme="light"] #mainContent.pf-planpro-fullbleed > section {
             },250);
         }
 
+        function formatMakbuzUsedAmount(rows) {
+            const totals = new Map();
+            (rows || []).forEach(t => {
+                const currency = String(t.currency || 'TRY').toUpperCase();
+                totals.set(currency, (totals.get(currency) || 0) + Math.abs(Number(t.amount) || 0));
+            });
+            if (!totals.size) return '<span class="text-slate-400">—</span>';
+            return [...totals.entries()].sort((a,b)=>a[0].localeCompare(b[0])).map(([currency, amount]) =>
+                `<div class="font-semibold text-slate-700 whitespace-nowrap">${formatMoney(amount, currency)}</div>`
+            ).join('');
+        }
+
         function renderMakbuzKontrol(container) {
             const groups = appState.makbuzGruplari || (appState.makbuzGruplari = []);
             const receiptCompanies = [...new Set(groups.map(g=>String(g.company||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'tr'));
@@ -6597,7 +6663,7 @@ html[data-profinans-theme="light"] #mainContent.pf-planpro-fullbleed > section {
             container.innerHTML = `<div class="space-y-5">
               <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"><div><h2 class="text-xl font-bold text-slate-800">Makbuz Kontrol</h2><p class="text-sm text-slate-500 mt-1">Makbuz serilerini, kullanılan ve kalan belge numaralarını takip edin.</p></div><button onclick="openYeniMakbuzModal()" class="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm px-4 py-2.5 font-semibold shadow-lg shadow-indigo-200"><i class="fa-solid fa-plus"></i> Yeni Makbuz Ekle</button></div>
               <div class="gap-3" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;"><div class="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm"><div class="text-xs text-slate-500">Makbuz grubu</div><div class="text-2xl font-extrabold mt-1">${groups.length}</div></div><div class="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm"><div class="text-xs text-slate-500">Kullanılan belge</div><div class="text-2xl font-extrabold text-rose-600 mt-1">${used.length}</div></div><div class="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm"><div class="text-xs text-slate-500">Tanımlı toplam belge</div><div class="text-2xl font-extrabold text-indigo-600 mt-1">${total}</div></div></div>
-              <div class="rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden"><div class="p-4 sm:p-5 border-b border-slate-100"><div class="mb-3"><h3 class="text-base font-bold text-slate-900">Tanımlı Makbuz Grupları</h3><p class="text-xs text-slate-500 mt-1">Hareketler düğmesinden ilgili serinin kullanım geçmişini açabilirsiniz.</p></div><div class="page-filter-bar grid gap-2 sm:grid-cols-2 xl:grid-cols-4"><input id="makbuzGroupSearch" type="search" oninput="applyMakbuzGroupSearch(this.value)" placeholder="Belge türü, seri veya numara ara..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"><select id="makbuzCompanyFilter" onchange="applyMakbuzGroupFilters()" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"><option value="">Tüm firmalar</option>${receiptCompanies.map(v=>`<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('')}</select><select id="makbuzKindFilter" onchange="applyMakbuzGroupFilters()" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"><option value="">Tüm belge türleri</option>${receiptKinds.map(v=>`<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('')}</select><select id="makbuzUsageFilter" onchange="applyMakbuzGroupFilters()" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"><option value="">Tüm kullanım durumları</option><option value="used">Kullanılmış</option><option value="unused">Hiç kullanılmamış</option><option value="remaining">Kalanı olan</option><option value="empty">Tamamen kullanılmış</option></select><div class="sm:col-span-2 xl:col-span-4 flex items-center justify-between"><span id="makbuzGroupSearchCount" class="text-xs text-slate-500">${groups.length} grup gösteriliyor</span><button type="button" onclick="['makbuzGroupSearch','makbuzCompanyFilter','makbuzKindFilter','makbuzUsageFilter'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});applyMakbuzGroupFilters()" class="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600">Filtreleri Temizle</button></div></div></div><div class="overflow-x-auto"><table class="w-full text-sm"><thead class="bg-slate-50 text-slate-500"><tr><th class="p-3 text-left">Firma</th><th class="p-3 text-left">Belge Türü</th><th class="p-3 text-center">Seri</th><th class="p-3">Başlangıç No</th><th class="p-3">Bitiş No</th><th class="p-3">Toplam</th><th class="p-3">Kullanılan</th><th class="p-3">Kalan</th><th class="p-3 text-right">İşlem</th></tr></thead><tbody>${[...groups].sort((a,b)=>String(a.series||'').localeCompare(String(b.series||''),'tr',{numeric:true,sensitivity:'base'})).map(g=>{const inRange=used.filter(t=>Number(t.documentNo)>=Number(g.start)&&Number(t.documentNo)<=Number(g.end)&&(!g.company||String(t.receiptCompany||'').trim()===String(g.company).trim())&&(!t.receiptSeries||String(t.receiptSeries).trim().toUpperCase()===String(g.series).trim().toUpperCase()));const count=inRange.length;const n=Math.max(0,Number(g.end)-Number(g.start)+1);return `<tr data-makbuz-group-row data-company="${escapeHtml(String(g.company||''))}" data-kind="${escapeHtml(String(g.kind||''))}" data-usage="${count===0?'unused':Math.max(0,n-count)===0?'empty':'remaining'}" data-used="${count>0?'yes':'no'}" data-search="${escapeHtml([g.company||'',g.kind,g.series,g.start,g.end,g.notes||''].join(' '))}" class="border-t border-slate-100 hover:bg-slate-50"><td class="p-3"><div class="font-semibold text-slate-700">${escapeHtml(g.company||'Firma belirtilmemiş')}</div><div class="text-xs text-slate-400">${escapeHtml(g.notes||'')}</div></td><td class="p-3"><span class="font-semibold text-slate-800">${escapeHtml(g.kind)}</span></td><td class="p-3 text-center font-bold text-indigo-700">${escapeHtml(g.series)}</td><td class="p-3 text-center">${g.start}</td><td class="p-3 text-center">${g.end}</td><td class="p-3 text-center">${n}</td><td class="p-3 text-center font-bold text-rose-600">${count}</td><td class="p-3 text-center font-bold text-emerald-700">${Math.max(0,n-count)}</td><td class="p-2 text-right"><div class="flex items-center justify-end gap-1"><button type="button" title="Düzenle" aria-label="Düzenle" onclick="editMakbuzGrubu('${g.id}')" class="inline-flex items-center justify-center rounded-lg border border-amber-200 p-2 text-amber-700 hover:bg-amber-50"><i class="fa-solid fa-pen"></i><span class="hidden sm:inline ml-1">Düzenle</span></button><button type="button" title="Sil" aria-label="Sil" onclick="deleteMakbuzGrubu('${g.id}')" class="inline-flex items-center justify-center rounded-lg border border-rose-200 p-2 text-rose-700 hover:bg-rose-50"><i class="fa-solid fa-trash"></i><span class="hidden sm:inline ml-1">Sil</span></button><button onclick="showMakbuzHareketleri('${g.id}')" title="Hareketler" aria-label="Hareketler" class="inline-flex items-center justify-center rounded-lg border border-indigo-200 p-2 text-indigo-700 hover:bg-indigo-50"><i class="fa-solid fa-clock-rotate-left"></i><span class="hidden sm:inline ml-1">Hareketler</span></button></div></td></tr>`}).join('')||'<tr><td colspan="9" class="p-10 text-center text-slate-400">Henüz makbuz grubu tanımlanmadı. Başlamak için “Yeni Makbuz Ekle” düğmesini kullanın.</td></tr>'}</tbody></table></div></div></div>`;
+              <div class="rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden"><div class="p-4 sm:p-5 border-b border-slate-100"><div class="mb-3"><h3 class="text-base font-bold text-slate-900">Tanımlı Makbuz Grupları</h3><p class="text-xs text-slate-500 mt-1">Hareketler düğmesinden ilgili serinin kullanım geçmişini açabilirsiniz.</p></div><div class="page-filter-bar grid gap-2 sm:grid-cols-2 xl:grid-cols-4"><input id="makbuzGroupSearch" type="search" oninput="applyMakbuzGroupSearch(this.value)" placeholder="Belge türü, seri veya numara ara..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"><select id="makbuzCompanyFilter" onchange="applyMakbuzGroupFilters()" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"><option value="">Tüm firmalar</option>${receiptCompanies.map(v=>`<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('')}</select><select id="makbuzKindFilter" onchange="applyMakbuzGroupFilters()" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"><option value="">Tüm belge türleri</option>${receiptKinds.map(v=>`<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('')}</select><select id="makbuzUsageFilter" onchange="applyMakbuzGroupFilters()" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"><option value="">Tüm kullanım durumları</option><option value="used">Kullanılmış</option><option value="unused">Hiç kullanılmamış</option><option value="remaining">Kalanı olan</option><option value="empty">Tamamen kullanılmış</option></select><div class="sm:col-span-2 xl:col-span-4 flex items-center justify-between"><span id="makbuzGroupSearchCount" class="text-xs text-slate-500">${groups.length} grup gösteriliyor</span><button type="button" onclick="['makbuzGroupSearch','makbuzCompanyFilter','makbuzKindFilter','makbuzUsageFilter'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});applyMakbuzGroupFilters()" class="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600">Filtreleri Temizle</button></div></div></div><div class="overflow-x-auto"><table class="w-full text-sm"><thead class="bg-slate-50 text-slate-500"><tr><th class="p-3 text-left">Firma</th><th class="p-3 text-left">Belge Türü</th><th class="p-3 text-center">Seri</th><th class="p-3">Başlangıç No</th><th class="p-3">Bitiş No</th><th class="p-3">Toplam</th><th class="p-3">Kullanılan</th><th class="p-3">Kalan</th><th class="p-3 text-right">Toplam Tutar</th><th class="p-3 text-right">İşlem</th></tr></thead><tbody>${[...groups].sort((a,b)=>String(a.series||'').localeCompare(String(b.series||''),'tr',{numeric:true,sensitivity:'base'})).map(g=>{const inRange=used.filter(t=>Number(t.documentNo)>=Number(g.start)&&Number(t.documentNo)<=Number(g.end)&&(!g.company||String(t.receiptCompany||'').trim()===String(g.company).trim())&&(!t.receiptSeries||String(t.receiptSeries).trim().toUpperCase()===String(g.series).trim().toUpperCase()));const count=inRange.length;const n=Math.max(0,Number(g.end)-Number(g.start)+1);return `<tr data-makbuz-group-row data-company="${escapeHtml(String(g.company||''))}" data-kind="${escapeHtml(String(g.kind||''))}" data-usage="${count===0?'unused':Math.max(0,n-count)===0?'empty':'remaining'}" data-used="${count>0?'yes':'no'}" data-search="${escapeHtml([g.company||'',g.kind,g.series,g.start,g.end,g.notes||''].join(' '))}" class="border-t border-slate-100 hover:bg-slate-50"><td class="p-3"><div class="font-semibold text-slate-700">${escapeHtml(g.company||'Firma belirtilmemiş')}</div><div class="text-xs text-slate-400">${escapeHtml(g.notes||'')}</div></td><td class="p-3"><span class="font-semibold text-slate-800">${escapeHtml(g.kind)}</span></td><td class="p-3 text-center font-bold text-indigo-700">${escapeHtml(g.series)}</td><td class="p-3 text-center">${g.start}</td><td class="p-3 text-center">${g.end}</td><td class="p-3 text-center">${n}</td><td class="p-3 text-center font-bold text-rose-600">${count}</td><td class="p-3 text-center font-bold text-emerald-700">${Math.max(0,n-count)}</td><td class="p-3 text-right">${formatMakbuzUsedAmount(inRange)}</td><td class="p-2 text-right"><div class="flex items-center justify-end gap-1"><button type="button" title="Düzenle" aria-label="Düzenle" onclick="editMakbuzGrubu('${g.id}')" class="inline-flex items-center justify-center rounded-lg border border-amber-200 p-2 text-amber-700 hover:bg-amber-50"><i class="fa-solid fa-pen"></i><span class="hidden sm:inline ml-1">Düzenle</span></button><button type="button" title="Sil" aria-label="Sil" onclick="deleteMakbuzGrubu('${g.id}')" class="inline-flex items-center justify-center rounded-lg border border-rose-200 p-2 text-rose-700 hover:bg-rose-50"><i class="fa-solid fa-trash"></i><span class="hidden sm:inline ml-1">Sil</span></button><button onclick="showMakbuzHareketleri('${g.id}')" title="Hareketler" aria-label="Hareketler" class="inline-flex items-center justify-center rounded-lg border border-indigo-200 p-2 text-indigo-700 hover:bg-indigo-50"><i class="fa-solid fa-clock-rotate-left"></i><span class="hidden sm:inline ml-1">Hareketler</span></button></div></td></tr>`}).join('')||'<tr><td colspan="10" class="p-10 text-center text-slate-400">Henüz makbuz grubu tanımlanmadı. Başlamak için “Yeni Makbuz Ekle” düğmesini kullanın.</td></tr>'}</tbody></table></div></div></div>`;
         }
         function openYeniMakbuzModal(){
             openModal(`<div class="p-5 sm:p-6"><div class="flex items-start justify-between gap-3 mb-5"><div><div class="text-xs font-bold uppercase tracking-wider text-indigo-600">Belge seri takibi</div><h3 class="text-xl font-extrabold text-slate-900 mt-1">Yeni Makbuz Kaydı</h3><p class="text-sm text-slate-500 mt-1">Belge türünü ve kullanılacak numara aralığını tanımlayın.</p></div><button type="button" onclick="closeModal()" class="rounded-xl p-2 text-slate-400 hover:bg-slate-100"><i class="fa-solid fa-xmark text-lg"></i></button></div><form onsubmit="saveMakbuzGrubu(event)" class="space-y-4"><div class="grid grid-cols-1 sm:grid-cols-2 gap-4"><label class="text-sm font-semibold text-slate-700">Firma Adı<input name="company" required placeholder="Firma adı" class="mt-1.5 w-full border border-slate-300 rounded-xl px-3 py-2.5"></label><label class="text-sm font-semibold text-slate-700">Belge Türü<select name="kind" required class="mt-1.5 w-full border border-slate-300 rounded-xl px-3 py-2.5"><option>Makbuz</option><option>Fiş</option><option>Fatura</option><option>Dekont</option><option>Diğer</option></select></label><label class="text-sm font-semibold text-slate-700">Seri No<input name="series" required placeholder="Örn. A - 001" class="mt-1.5 w-full border border-slate-300 rounded-xl px-3 py-2.5"></label><label class="text-sm font-semibold text-slate-700">Başlangıç No<input name="start" type="number" min="1" required placeholder="1001" class="mt-1.5 w-full border border-slate-300 rounded-xl px-3 py-2.5"></label><label class="text-sm font-semibold text-slate-700">Bitiş No<input name="end" type="number" min="1" required placeholder="1100" class="mt-1.5 w-full border border-slate-300 rounded-xl px-3 py-2.5"></label></div><label class="block text-sm font-semibold text-slate-700">Açıklama<input name="notes" placeholder="Örn. 2026 yılı tahsilat makbuzları" class="mt-1.5 w-full border border-slate-300 rounded-xl px-3 py-2.5"></label><div class="flex justify-end gap-2 pt-2"><button type="button" onclick="closeModal()" class="rounded-xl border px-4 py-2.5 font-semibold">Vazgeç</button><button class="rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 font-bold"><i class="fa-solid fa-check mr-1"></i> Kaydet</button></div></form></div>`);
@@ -10944,10 +11010,11 @@ html[data-profinans-theme="light"] #mainContent.pf-planpro-fullbleed > section {
             await commitStateChange('Kategori yeniden etkinleştirildi.');
         }
 
-        function openCategoryRenameModal(type, index) {
+        async function openCategoryRenameModal(type, index) {
+            // Kategori adını değiştirmek, geçmiş hareketleri ve Excel'deki kategori bağlantılarını etkilediği için yönetici doğrulaması gerekir.
+            if (!await requestAdminPassword()) return;
             const name = appState.categories[type]?.[index];
             if (!name) return;
-            if (getCategoryMovementCount(type, name)) { showToast('Hareketi olan kategori düzenlenemez.', 'warning'); return; }
             const parts = name.split(' / ');
             const currentParent = parts.length > 1 ? parts.slice(0,-1).join(' / ') : '';
             const parentChoices = parts.length > 1 ? appState.categories[type].filter(item => item !== name && !item.startsWith(`${name} / `)) : [];
@@ -10964,7 +11031,6 @@ html[data-profinans-theme="light"] #mainContent.pf-planpro-fullbleed > section {
             const parent = document.getElementById('categoryRenameParent')?.value || '';
             const newName = parent ? `${parent} / ${leafName}` : leafName;
             if (!oldName || !newName) return;
-            if (getCategoryMovementCount(type, oldName)) { showToast('Hareketi olan kategori düzenlenemez.', 'warning'); closeModal(); return; }
             const renamed = new Map(list.filter(item => item === oldName || item.startsWith(`${oldName} / `)).map(item => [item, item === oldName ? newName : `${newName}${item.slice(oldName.length)}`]));
             if ([...renamed.values()].some(value => list.some((item, itemIndex) => itemIndex !== index && !renamed.has(item) && item.localeCompare(value, 'tr', { sensitivity: 'base' }) === 0))) { showToast('Bu kategori adı veya alt kategorilerden biri zaten kullanılıyor.', 'warning'); return; }
             list.forEach((item, itemIndex) => { if (renamed.has(item)) list[itemIndex] = renamed.get(item); });
@@ -12772,7 +12838,7 @@ le">${escapeHtml(getReceiptTitle(tx))}</div><div class="sub">${escapeHtml(format
                     const relatedCari = h.cariId ? appState.cariler.find(x => x.id === h.cariId) : null;
                     const relatedPersonel = h.personelId ? appState.personeller.find(x => x.id === h.personelId) : null;
                     const relatedPartyName = relatedCari ? (relatedCari.title || relatedCari.name || '') : relatedPersonel ? (relatedPersonel.fullName || relatedPersonel.name || '') : '';
-                    const hay = `${h.date || ''} ${h.description || ''} ${h.category || ''} ${h.type || ''} ${h.documentNo || ''} ${h.reference || ''} ${h.cariId || ''} ${h.personelId || ''} ${relatedPartyName} ${channelName}`;
+                    const hay = `${h.date || ''} ${h.description || ''} ${h.category || ''} ${h.type || ''} ${h.documentNo || ''} ${h.reference || ''} ${h.cariId || ''} ${h.personelId || ''} ${relatedPartyName} ${channelName} ${h.amount ?? ''} ${h.currency || ''} ${h.channelType || ''} ${h.channelName || ''} ${h.paymentChannel || ''}`;
                     if (!searchTextMatches(hay, q)) return false;
                     return true;
                 })
@@ -14202,19 +14268,29 @@ le">${escapeHtml(getReceiptTitle(tx))}</div><div class="sub">${escapeHtml(format
                 <p id="settings-notice" class="scroll-mt-6 rounded-xl border border-amber-200 dark:border-amber-900 bg-amber-50 dark:bg-amber-950/30 p-4 text-xs text-amber-900 dark:text-amber-200">Güvenlik: Şifre PBKDF2 özeti olarak saklanır. Bu yerel HTML uygulaması muhasebe verilerini şifrelemez ve sunucu tabanlı güvenlik sağlamaz.</p>
                 <div id="settings-backup" class="scroll-mt-6 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-sm"><div class="mb-4 flex items-center gap-3"><span class="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-50 text-sky-700 dark:bg-sky-950 dark:text-sky-300"><i class="fa-solid fa-database"></i></span><div><h2 class="font-extrabold text-slate-900 dark:text-white">Veri yedekleme</h2><p class="text-xs text-slate-500">Kayıtlarınızı güvenle dışa aktarın veya geri yükleyin.</p></div></div>
                     <p class="my-2 text-xs text-slate-500">Tek işlemle tam yedek alın: Excel dosyası raporlanabilir çalışma sayfalarını, JSON dosyası ise uygulamanın tüm kayıtlarını ve dışa aktarılabilir yerel tercihlerini içerir. İki dosyayı birlikte saklayın.</p>
-                    <p id="autoBackupStatus" class="mt-4 text-xs font-semibold text-slate-600">Otomatik yedek kapalı · Önce yedek klasörü seçin</p>
-                    <div class="mt-4">
-                        <label class="block text-xs font-semibold text-slate-700">Otomatik yedek klasörü adresi
-                            <input id="backupFolderAddress" type="text" value="${escapeHtml(connectionSettings.backupFolderAddress || getSavedBackupFolderAddress() || autoBackupDirectoryHandle?.name || '')}" placeholder="Örn. D:\\ProFinans\\Yedekler veya NAS paylaşım yolu" class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-xs font-normal">
+                    <div class="mt-4 flex items-center justify-between gap-4 rounded-xl border border-slate-200 bg-slate-50 p-3">
+                        <div class="min-w-0"><label for="autoBackupEnabledToggle" class="block text-sm font-bold text-slate-800">Otomatik yedekleme</label><p class="mt-1 text-[11px] text-slate-500">Açık olduğunda uygun kayıt/oturum başlangıcında günlük tam yedek alınır.</p></div>
+                        <label class="relative inline-flex shrink-0 cursor-pointer items-center" aria-label="Otomatik yedeklemeyi aç veya kapat">
+                            <input id="autoBackupEnabledToggle" type="checkbox" class="peer sr-only" ${localStorage.getItem('profinans_auto_backup_enabled') === '1' ? 'checked' : ''} onchange="toggleAutomaticBackup(this.checked)">
+                            <span class="h-6 w-11 rounded-full bg-slate-300 transition peer-checked:bg-emerald-600 after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition peer-checked:after:translate-x-5"></span>
                         </label>
                     </div>
-                    <p class="mt-2 text-[11px] text-slate-500">Yedek klasörü adresi Excel dosyasındaki gizli ayar sayfasına kaydedilir. Tarayıcı tam klasör yolunu otomatik okuyamayabilir; gerekirse buraya elle yazabilirsiniz. Bu adres kaydı, klasöre erişim izninin yerine geçmez.</p>
-                    <button type="button" onclick="saveBackupFolderAddress()" class="mt-3 rounded-xl bg-sky-700 px-4 py-2.5 text-sm font-semibold text-white"><i class="fa-solid fa-link mr-2"></i>Yedek Klasörü Adresini Excel'e Kaydet</button>
-                    <p class="mt-1 text-xs text-slate-500">Seçilen klasöre, program başlığıyla adlandırılmış Excel + JSON yedeği günde bir kez alınır. Son 30 günlük yedekler saklanır; daha eskiler otomatik temizlenir.</p>
+                    <div class="mt-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 p-4">
+                        <div class="flex flex-wrap items-center justify-between gap-3">
+                            <div class="flex min-w-0 items-center gap-3">
+                                <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700 ring-1 ring-emerald-200 dark:bg-emerald-900/70 dark:text-emerald-200 dark:ring-emerald-700" aria-hidden="true"><svg viewBox="0 0 24 24" class="h-7 w-7" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><path d="M10 4H3.8A1.8 1.8 0 0 0 2 5.8v12.4A1.8 1.8 0 0 0 3.8 20h16.4a1.8 1.8 0 0 0 1.8-1.8V8.2a1.8 1.8 0 0 0-1.8-1.8H11.5L10 4Zm-5.7 4.4h15.4a.8.8 0 0 1 .8.8v8.6a.8.8 0 0 1-.8.8H4.3a.8.8 0 0 1-.8-.8V9.2a.8.8 0 0 1 .8-.8Z"/><path d="m9.2 13 1.8 1.8 3.9-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                                <div class="min-w-0"><div class="pf-backup-folder-title text-sm font-bold">Yedekleme klasörü</div><p id="autoBackupFolderName" class="mt-1 break-all text-sm font-semibold text-slate-800 dark:text-slate-100">Henüz klasör seçilmedi</p></div>
+                            </div>
+                            <button type="button" onclick="chooseAutoBackupDirectory()" class="rounded-xl bg-slate-800 px-4 py-2.5 text-sm font-semibold text-white"><i class="fa-solid fa-folder-open mr-2"></i><span id="autoBackupChooseLabel">Yedekleme Klasörü Seç</span></button>
+                        </div>
+                        <p id="autoBackupStatus" class="mt-3 text-sm font-semibold text-slate-800 dark:text-slate-100">Otomatik yedek kapalı · Önce yedek klasörü seçin</p>
+                        <p id="autoBackupLastRun" class="mt-1 text-sm text-slate-700 dark:text-slate-300">Son yedekleme: Henüz yedek alınmadı</p>
+                    </div>
+                    <p class="mt-3 text-xs text-slate-500">Günde bir kez Excel + JSON tam yedeği alınır. Son 30 günlük yedekler saklanır; daha eskiler otomatik temizlenir.</p>
                     <div class="mt-4 flex flex-wrap gap-3">
-                    <button type="button" onclick="chooseAutoBackupDirectory()" class="mt-3 rounded-xl bg-slate-800 px-4 py-3 text-sm font-semibold text-white"><i class="fa-solid fa-folder-open mr-2"></i>Otomatik Yedek Klasörü Seç</button>
                         <button id="autoBackupPermissionButton" type="button" onclick="requestAutoBackupPermission()" class="hidden rounded-xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white"><i class="fa-solid fa-unlock-keyhole mr-2"></i>Kayıtlı Klasöre İzin Ver</button>
-                        <button type="button" onclick="downloadFullBackup()" class="rounded-xl bg-indigo-600 px-4 py-3 text-sm font-semibold text-white"><i class="fa-solid fa-shield-halved mr-2"></i>Tam Yedekleme (Excel + JSON)</button>
+                        <button type="button" onclick="createAutomaticExcelBackup(true)" class="rounded-xl bg-indigo-600 px-4 py-3 text-sm font-semibold text-white"><i class="fa-solid fa-cloud-arrow-up mr-2"></i>Şimdi Yedekle</button>
+                        <button type="button" onclick="downloadFullBackup()" class="rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-700 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"><i class="fa-solid fa-download mr-2"></i>Yedeği İndir</button>
                         <button type="button" onclick="document.getElementById('dataBackupInput').click()" class="rounded-xl bg-slate-800 px-4 py-3 text-sm font-semibold text-white"><i class="fa-solid fa-rotate-left mr-2"></i>Yedekten Geri Yükle</button>
                         <input id="dataBackupInput" type="file" accept=".json,application/json" class="hidden" onchange="restoreDataBackup(this)">
                     </div>
